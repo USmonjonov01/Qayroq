@@ -27,7 +27,7 @@ function Home({api}) {
   return <HomePage tasks={data.tasks} unfinished={data.unfinished} verdict={data.verdict} onOpenTask={(task)=>navigate(`/tasks/${task.id}`)}/>
 }
 function Task({api}) {
-  const {id}=useParams(),navigate=useNavigate(),[data,setData]=useState(null),[error,setError]=useState(''),[submitting,setSubmitting]=useState(false)
+  const {id}=useParams(),navigate=useNavigate(),[data,setData]=useState(null),[error,setError]=useState(''),[submitting,setSubmitting]=useState(false),[hint,setHint]=useState(null),[hintLoading,setHintLoading]=useState(false)
   const load=useCallback(()=>api.get(`/api/tasks/${id}`).then(async({data:task})=>{
     const {data:timer}=await api.post(`/api/tasks/${id}/start`)
     setData({task,initialSeconds:timer.seconds})
@@ -49,13 +49,19 @@ function Task({api}) {
       fetch(`${api.defaults.baseURL||''}/api/tasks/${id}/pause`,{method:'POST',headers:authorization?{Authorization:authorization}:{},keepalive:true}).catch(()=>{})
     }
   },[api,id])
+  const requestHint=async(answer)=>{
+    setHintLoading(true);setError('')
+    try{const {data:value}=await api.post(`/api/tasks/${id}/hint`,{answer});setHint(value)}
+    catch(err){setError(getApiError(err))}
+    finally{setHintLoading(false)}
+  }
   const submit=async({answer,leaves,pastes})=>{
     setSubmitting(true);setError('')
     try{const {data:result}=await api.post(`/api/tasks/${id}/submit`,{answer,leaves,pastes});navigate(`/tasks/${id}/result`,{state:result})}
     catch(err){setError(getApiError(err))}finally{setSubmitting(false)}
   }
   if(!data||data.task.id!==id)return <PageState error={error} retry={load}/>
-  return <>{error&&<Alert style={{marginBottom:16}} type="error" showIcon message={error}/>}<TaskPage key={id} task={data.task} initialSeconds={data.initialSeconds} submitting={submitting} onSubmit={submit}/></>
+  return <>{error&&<Alert style={{marginBottom:16}} type="error" showIcon message={error}/>}<TaskPage key={id} task={data.task} initialSeconds={data.initialSeconds} submitting={submitting} onSubmit={submit} onHint={requestHint} hint={hint} hintLoading={hintLoading}/></>
 }
 function Result({api}) {
   const {id}=useParams(),{state}=useLocation(),navigate=useNavigate(),[data,setData]=useState(null),[error,setError]=useState(''),[sending,setSending]=useState(false)
