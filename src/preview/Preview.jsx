@@ -8,201 +8,92 @@ import ProfilePage from '../pages/ProfilePage'
 import ResultPage from '../pages/ResultPage'
 import StatsPage from '../pages/StatsPage'
 import TaskPage from '../pages/TaskPage'
-
 const { Title, Paragraph } = Typography
 
 function LoginGate({ onLogin }) {
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
-
-  const submit = async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const session = await login({ username, password })
-      onLogin(session.token)
-    } catch (err) {
-      setError(getApiError(err))
-    } finally {
-      setLoading(false)
+  const [username,setUsername]=useState(''),[password,setPassword]=useState(''),[error,setError]=useState(''),[loading,setLoading]=useState(false)
+  const submit=async()=>{setLoading(true);setError('');try{const session=await login({username,password});onLogin(session.token)}catch(err){setError(getApiError(err))}finally{setLoading(false)}}
+  return <main style={{minHeight:'100vh',display:'grid',placeItems:'center',padding:24}}><Card style={{width:'min(100%,420px)'}}><Title level={2}>Qayroq</Title><Paragraph>Administrator hisobingiz bilan tizimga kiring.</Paragraph><Input value={username} onChange={(e)=>setUsername(e.target.value)} onPressEnter={submit} placeholder="Username" autoComplete="username"/><Input.Password style={{marginTop:12}} value={password} onChange={(e)=>setPassword(e.target.value)} onPressEnter={submit} placeholder="Parol" autoComplete="current-password"/>{error&&<Alert style={{marginTop:12}} type="error" showIcon message={error}/>}<Button block type="primary" style={{marginTop:16}} loading={loading} disabled={!username.trim()||!password} onClick={submit}>Tizimga kirish</Button></Card></main>
+}
+function PageState({error,retry}) {
+  if(error)return <Alert type="error" showIcon message="Ma’lumotni yuklab bo‘lmadi" description={error} action={<Button size="small" onClick={retry}>Qayta urinish</Button>}/>
+  return <div style={{display:'grid',placeItems:'center',minHeight:220}}><Spin size="large"/></div>
+}
+function Home({api}) {
+  const navigate=useNavigate(),[data,setData]=useState(null),[error,setError]=useState('')
+  const load=useCallback(()=>api.get('/api/today').then(({data:value})=>{setData(value);setError('')}).catch((err)=>setError(getApiError(err))),[api])
+  useEffect(()=>{load()},[load])
+  if(!data)return <PageState error={error} retry={load}/>
+  return <HomePage tasks={data.tasks} unfinished={data.unfinished} verdict={data.verdict} onOpenTask={(task)=>navigate(`/tasks/${task.id}`)}/>
+}
+function Task({api}) {
+  const {id}=useParams(),navigate=useNavigate(),[data,setData]=useState(null),[error,setError]=useState(''),[submitting,setSubmitting]=useState(false)
+  const load=useCallback(()=>api.get(`/api/tasks/${id}`).then(async({data:task})=>{
+    const {data:timer}=await api.post(`/api/tasks/${id}/start`)
+    setData({task,initialSeconds:timer.seconds})
+  }).catch((err)=>setError(getApiError(err))),[api,id])
+  useEffect(()=>{load()},[load])
+  useEffect(()=>{
+    let active=true
+    const pause=()=>{if(active)api.post(`/api/tasks/${id}/pause`).catch(()=>{})}
+    const resume=()=>{if(active)api.post(`/api/tasks/${id}/start`).catch(()=>{})}
+    const onVisibility=()=>{if(document.visibilityState==='hidden')pause();else resume()}
+    document.addEventListener('visibilitychange',onVisibility)
+    const onPageHide=()=>pause()
+    window.addEventListener('pagehide',onPageHide)
+    return()=>{
+      active=false
+      document.removeEventListener('visibilitychange',onVisibility)
+      window.removeEventListener('pagehide',onPageHide)
+      const authorization=api.defaults.headers.common?.Authorization||api.defaults.headers.Authorization
+      fetch(`${api.defaults.baseURL||''}/api/tasks/${id}/pause`,{method:'POST',headers:authorization?{Authorization:authorization}:{},keepalive:true}).catch(()=>{})
     }
+  },[api,id])
+  const submit=async({answer,leaves,pastes})=>{
+    setSubmitting(true);setError('')
+    try{const {data:result}=await api.post(`/api/tasks/${id}/submit`,{answer,leaves,pastes});navigate(`/tasks/${id}/result`,{state:result})}
+    catch(err){setError(getApiError(err))}finally{setSubmitting(false)}
   }
-
-  return (
-    <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24 }}>
-      <Card style={{ width: 'min(100%, 420px)' }}>
-        <Title level={2}>Qayroq</Title>
-        <Paragraph>Administrator hisobingiz bilan tizimga kiring.</Paragraph>
-        <Input value={username} onChange={(event) => setUsername(event.target.value)} onPressEnter={submit} placeholder="Username" autoComplete="username" />
-        <Input.Password style={{ marginTop: 12 }} value={password} onChange={(event) => setPassword(event.target.value)} onPressEnter={submit} placeholder="Parol" autoComplete="current-password" />
-        {error && <Alert style={{ marginTop: 12 }} type="error" showIcon message={error} />}
-        <Button block type="primary" style={{ marginTop: 16 }} loading={loading} disabled={!username.trim() || !password} onClick={submit}>
-          Tizimga kirish
-        </Button>
-      </Card>
-    </main>
-  )
+  if(!data||data.task.id!==id)return <PageState error={error} retry={load}/>
+  return <>{error&&<Alert style={{marginBottom:16}} type="error" showIcon message={error}/>}<TaskPage key={id} task={data.task} initialSeconds={data.initialSeconds} submitting={submitting} onSubmit={submit}/></>
 }
-
-function PageState({ error, retry }) {
-  if (error) return <Alert type="error" showIcon message="Ma’lumotni yuklab bo‘lmadi" description={error} action={<Button size="small" onClick={retry}>Qayta urinish</Button>} />
-  return <div style={{ display: 'grid', placeItems: 'center', minHeight: 220 }}><Spin size="large" /></div>
-}
-
-function Home({ api }) {
-  const navigate = useNavigate()
-  const [data, setData] = useState(null)
-  const [error, setError] = useState('')
-  const load = useCallback(() => api.get('/api/today').then(({ data: value }) => { setData(value); setError('') }).catch((err) => setError(getApiError(err))), [api])
-  useEffect(() => { load() }, [load])
-  if (!data) return <PageState error={error} retry={load} />
-  return <HomePage tasks={data.tasks} unfinished={data.unfinished} verdict={data.verdict} onOpenTask={(task) => navigate(`/tasks/${task.id}`)} />
-}
-
-function Task({ api }) {
-  const { id } = useParams()
-  const navigate = useNavigate()
-  const [data, setData] = useState(null)
-  const [error, setError] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-
-  const load = useCallback(() => {
-    api.get(`/api/tasks/${id}`)
-      .then(async ({ data: task }) => {
-        const { data: timer } = await api.post(`/api/tasks/${id}/start`)
-        setData({ task, initialSeconds: timer.seconds })
-      })
-      .catch((err) => setError(getApiError(err)))
-  }, [api, id])
-  useEffect(() => { load() }, [load])
-
-  const submit = async ({ answer, leaves, pastes }) => {
-    setSubmitting(true)
-    setError('')
-    try {
-      const { data: result } = await api.post(`/api/tasks/${id}/submit`, { answer, leaves, pastes })
-      navigate(`/tasks/${id}/result`, { state: result })
-    } catch (err) {
-      setError(getApiError(err))
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  if (!data || data.task.id !== id) return <PageState error={error} retry={load} />
-  return <>
-    {error && <Alert style={{ marginBottom: 16 }} type="error" showIcon message={error} />}
-    <TaskPage key={id} task={data.task} initialSeconds={data.initialSeconds} submitting={submitting} onSubmit={submit} />
-  </>
-}
-
-function Result({ api }) {
-  const { id } = useParams()
-  const { state } = useLocation()
-  const navigate = useNavigate()
-  const [data, setData] = useState(null)
-  const [error, setError] = useState('')
-  const [sending, setSending] = useState(false)
-
-  const load = useCallback(() => api.get(`/api/tasks/${id}/result`)
-    .then(({ data: value }) => { setData(value); setError('') })
-    .catch((err) => setError(getApiError(err))), [api, id])
-  useEffect(() => {
-    if (!state) load()
-  }, [load, state])
-
-  const displayedData = state || data
-
-  const sendExplanation = async (explanation) => {
+function Result({api}) {
+  const {id}=useParams(),{state}=useLocation(),navigate=useNavigate(),[data,setData]=useState(null),[error,setError]=useState(''),[sending,setSending]=useState(false)
+  const load=useCallback(()=>api.get(`/api/tasks/${id}/result`).then(({data:value})=>{setData(value);setError('')}).catch((err)=>setError(getApiError(err))),[api,id])
+  useEffect(()=>{if(!state)load()},[load,state])
+  const displayedData=state||data
+  const sendExplanation=async(explanation,attemptId)=>{
     setSending(true)
-    try {
-      await api.post(`/api/tasks/${id}/explanation`, { explanation })
-    } finally {
-      setSending(false)
-    }
+    try{await api.post(`/api/tasks/${id}/explanation`,{attemptId,explanation})}
+    finally{setSending(false)}
   }
-
-  if (!displayedData) return <PageState error={error} retry={load} />
-  return <>
-    {error && <Alert style={{ marginBottom: 16 }} type="error" showIcon message={error} />}
-    <ResultPage task={displayedData.task} attempt={displayedData.attempt} result={displayedData.result} onAnswer={sendExplanation} sending={sending} onClose={() => navigate('/')} />
-  </>
+  if(!displayedData)return <PageState error={error} retry={load}/>
+  return <>{error&&<Alert style={{marginBottom:16}} type="error" showIcon message={error}/>}<ResultPage task={displayedData.task} attempt={displayedData.attempt} attempts={displayedData.attempts||[]} result={displayedData.result} onAnswer={sendExplanation} sending={sending} onRetry={()=>navigate(`/tasks/${id}`)} onClose={()=>navigate('/')}/></>
 }
-
-function Stats({ api }) {
-  const [data, setData] = useState(null)
-  const [error, setError] = useState('')
-  const load = useCallback(() => api.get('/api/stats').then(({ data: value }) => { setData(value); setError('') }).catch((err) => setError(getApiError(err))), [api])
-  useEffect(() => { load() }, [load])
-  if (!data) return <PageState error={error} retry={load} />
-  return <StatsPage {...data} />
+function Stats({api}) {
+  const [data,setData]=useState(null),[error,setError]=useState('')
+  const load=useCallback(()=>api.get('/api/stats').then(({data:value})=>{setData(value);setError('')}).catch((err)=>setError(getApiError(err))),[api])
+  useEffect(()=>{load()},[load])
+  if(!data)return <PageState error={error} retry={load}/>
+  return <StatsPage {...data}/>
 }
-
-function Profile({ api, onTokenChange }) {
-  const [data, setData] = useState(null)
-  const [error, setError] = useState('')
-  const load = useCallback(() => Promise.all([api.get('/api/profile'), api.get('/api/auth/me')])
-    .then(([profileResponse, authResponse]) => {
-      setData({ ...profileResponse.data, admin: authResponse.data.admin })
-      setError('')
-    })
-    .catch((err) => setError(getApiError(err))), [api])
-  useEffect(() => { load() }, [load])
-  if (!data) return <PageState error={error} retry={load} />
-  return <ProfilePage profile={data.profile} stamps={data.stamps} username={data.admin.username} onUpdate={async (values) => {
-    const { data: session } = await api.patch('/api/auth/profile', values)
-    onTokenChange(session.token)
-    return session.admin
-  }} />
+function Profile({api,onTokenChange}) {
+  const [data,setData]=useState(null),[error,setError]=useState('')
+  const load=useCallback(()=>Promise.all([api.get('/api/profile'),api.get('/api/auth/me')]).then(([p,a])=>{setData({...p.data,admin:a.data.admin});setError('')}).catch((err)=>setError(getApiError(err))),[api])
+  useEffect(()=>{load()},[load])
+  if(!data)return <PageState error={error} retry={load}/>
+  return <ProfilePage profile={data.profile} stamps={data.stamps} username={data.admin.username} onUpdate={async(values)=>{const {data:session}=await api.patch('/api/auth/profile',values);onTokenChange(session.token);return session.admin}}/>
 }
-
-function ConnectedApp({ api, onLogout, onTokenChange }) {
-  return (
-    <BrowserRouter>
-      <Routes>
-        <Route element={<AppLayout onLogout={onLogout} />}>
-          <Route path="/" element={<Home api={api} />} />
-          <Route path="/tasks/:id" element={<Task api={api} />} />
-          <Route path="/tasks/:id/result" element={<Result api={api} />} />
-          <Route path="/stats" element={<Stats api={api} />} />
-          <Route path="/profile" element={<Profile api={api} onTokenChange={onTokenChange} />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
-  )
+function ConnectedApp({api,onLogout,onTokenChange}) {
+  return <BrowserRouter><Routes><Route element={<AppLayout onLogout={onLogout}/>}><Route path="/" element={<Home api={api}/>}/><Route path="/tasks/:id" element={<Task api={api}/>}/><Route path="/tasks/:id/result" element={<Result api={api}/>}/><Route path="/stats" element={<Stats api={api}/>}/><Route path="/profile" element={<Profile api={api} onTokenChange={onTokenChange}/>}/></Route></Routes></BrowserRouter>
 }
-
 export default function Preview() {
-  const [token, setToken] = useState(() => sessionStorage.getItem('qayroq_session') || '')
-  const [checking, setChecking] = useState(Boolean(sessionStorage.getItem('qayroq_session')))
-  const api = useMemo(() => token ? createApi(token) : null, [token])
-
-  useEffect(() => {
-    if (!api) return
-    api.get('/api/auth/me')
-      .catch(() => {
-        sessionStorage.removeItem('qayroq_session')
-        setToken('')
-      })
-      .finally(() => setChecking(false))
-  }, [api])
-
-  const saveToken = (value) => {
-    sessionStorage.setItem('qayroq_session', value)
-    setToken(value)
-  }
-  const logout = async () => {
-    try {
-      await api.post('/api/auth/logout')
-    } finally {
-      sessionStorage.removeItem('qayroq_session')
-      setToken('')
-    }
-  }
-
-  if (checking) return <PageState />
-  if (!token) return <LoginGate onLogin={saveToken} />
-  return <ConnectedApp api={api} onLogout={logout} onTokenChange={saveToken} />
+  const [token,setToken]=useState(()=>sessionStorage.getItem('qayroq_session')||''),[checking,setChecking]=useState(Boolean(sessionStorage.getItem('qayroq_session')))
+  const api=useMemo(()=>token?createApi(token):null,[token])
+  useEffect(()=>{if(!api)return;api.get('/api/auth/me').catch(()=>{sessionStorage.removeItem('qayroq_session');setToken('')}).finally(()=>setChecking(false))},[api])
+  const saveToken=(value)=>{sessionStorage.setItem('qayroq_session',value);setToken(value)}
+  const logout=async()=>{try{await api.post('/api/auth/logout')}finally{sessionStorage.removeItem('qayroq_session');setToken('')}}
+  if(checking)return <PageState/>
+  if(!token)return <LoginGate onLogin={saveToken}/>
+  return <ConnectedApp api={api} onLogout={logout} onTokenChange={saveToken}/>
 }
