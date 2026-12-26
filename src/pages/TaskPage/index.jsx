@@ -6,7 +6,7 @@ import { formatTime, typeLabel } from '../../components/taskMeta'
 import useAttempt from '../../hooks/useAttempt'
 import { Bar, Clock, Description, Stack } from './style'
 
-export default function TaskPage({task,initialSeconds=0,submitting=false,onSubmit}) {
+export default function TaskPage({task,initialSeconds=0,submitting=false,onSubmit,onHint,hint,hintLoading=false}) {
   const [answer,setAnswer]=useState(task.starter??'')
   const {seconds,leaves,pastes,countPaste}=useAttempt(initialSeconds)
   const unchanged=answer.trim()===(task.starter??'').trim()
@@ -21,6 +21,10 @@ export default function TaskPage({task,initialSeconds=0,submitting=false,onSubmi
       </div>)}
     </Panel>}
     <CodeEditor value={answer} onChange={setAnswer} onBlockedInput={countPaste}/>
-    <Button type="primary" size="large" disabled={unchanged||submitting} loading={submitting} onClick={()=>onSubmit({taskId:task.id,answer,seconds,leaves,pastes})}>Javobni topshirish</Button>
+    <div style={{display:'flex',gap:10,flexWrap:'wrap'}}>
+      <Button onClick={()=>onHint?.(answer)} loading={hintLoading} disabled={hintLoading||submitting}>Ishora so'rash</Button>
+      <Button type="primary" size="large" disabled={unchanged||submitting} loading={submitting} onClick={()=>onSubmit({taskId:task.id,answer,leaves,pastes})}>Javobni topshirish</Button>
+    </div>
+    {hint&&<Panel title={`AI murabbiy ishorasi · ${hint.count}`}><Description>{hint.hint}</Description><Tag color="blue">E'tibor beriladigan nuqta: {hint.focus}</Tag></Panel>}
   </Stack>
 }
