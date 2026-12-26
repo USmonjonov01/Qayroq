@@ -23,7 +23,7 @@ export default function TaskPage({task,initialSeconds=0,submitting=false,onSubmi
     <CodeEditor value={answer} onChange={setAnswer} onBlockedInput={countPaste}/>
     <div style={{display:'flex',gap:10,flexWrap:'wrap'}}>
       <Button onClick={()=>onHint?.(answer)} loading={hintLoading} disabled={hintLoading||submitting}>Ishora so'rash</Button>
-      <Button type="primary" size="large" disabled={unchanged||submitting} loading={submitting} onClick={()=>onSubmit({taskId:task.id,answer,leaves,pastes})}>Javobni topshirish</Button>
+      <Button type="primary" size="large" disabled={!answer.trim()||(task.type!=='output'&&unchanged)||submitting} loading={submitting} onClick={()=>onSubmit({taskId:task.id,answer,leaves,pastes})}>Javobni topshirish</Button>
     </div>
     {hint&&<Panel title={`AI murabbiy ishorasi · ${hint.count}`}><Description>{hint.hint}</Description><Tag color="blue">E'tibor beriladigan nuqta: {hint.focus}</Tag></Panel>}
   </Stack>
