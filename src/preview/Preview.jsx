@@ -69,7 +69,6 @@ function Task({ api }) {
   const [submitting, setSubmitting] = useState(false)
 
   const load = useCallback(() => {
-    setError('')
     api.get(`/api/tasks/${id}`)
       .then(async ({ data: task }) => {
         const { data: timer } = await api.post(`/api/tasks/${id}/start`)
@@ -92,7 +91,7 @@ function Task({ api }) {
     }
   }
 
-  if (!data) return <PageState error={error} retry={load} />
+  if (!data || data.task.id !== id) return <PageState error={error} retry={load} />
   return <>
     {error && <Alert style={{ marginBottom: 16 }} type="error" showIcon message={error} />}
     <TaskPage key={id} task={data.task} initialSeconds={data.initialSeconds} submitting={submitting} onSubmit={submit} />
