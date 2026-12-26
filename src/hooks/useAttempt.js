@@ -1,27 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-// Bitta urinishni kuzatadi: vaqt, sahifadan chiqishlar, paste urinishlari.
+// Brauzer taymeri faqat faol tab vaqtini ko'rsatadi; yakuniy vaqt server sessiyalaridan olinadi.
 export default function useAttempt(initialSeconds = 0) {
-  const startedAt = useRef(0)
-  const [seconds, setSeconds] = useState(initialSeconds)
-  const [leaves, setLeaves] = useState(0)
-  const [pastes, setPastes] = useState(0)
-
-  useEffect(() => {
-    startedAt.current = Date.now() - initialSeconds * 1000
-    // Fon tabida interval sekinlashadi, shuning uchun vaqt Date.now() dan hisoblanadi.
-    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - startedAt.current) / 1000)), 1000)
-    // blur boshqa tabga ham, boshqa dasturga ham o'tishni ushlaydi.
-    const onBlur = () => setLeaves((n) => n + 1)
-    window.addEventListener('blur', onBlur)
-
-    return () => {
-      clearInterval(timer)
-      window.removeEventListener('blur', onBlur)
+  const elapsed = useRef(initialSeconds)
+  const resumedAt = useRef(document.visibilityState === 'visible' ? Date.now() : 0)
+  const [seconds,setSeconds]=useState(initialSeconds)
+  const [leaves,setLeaves]=useState(0)
+  const [pastes,setPastes]=useState(0)
+  useEffect(()=>{
+    const tick=()=>setSeconds(elapsed.current+(resumedAt.current?Math.floor((Date.now()-resumedAt.current)/1000):0))
+    const onVisibility=()=>{
+      if(document.visibilityState==='hidden'){
+        if(resumedAt.current){elapsed.current+=Math.floor((Date.now()-resumedAt.current)/1000);resumedAt.current=0;tick()}
+      }else if(!resumedAt.current){resumedAt.current=Date.now();tick()}
     }
-  }, [])
-
-  const countPaste = useCallback(() => setPastes((n) => n + 1), [])
-
-  return { seconds, leaves, pastes, countPaste }
+    const onBlur=()=>setLeaves((n)=>n+1)
+    const timer=setInterval(tick,1000)
+    document.addEventListener('visibilitychange',onVisibility)
+    window.addEventListener('blur',onBlur)
+    return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',onVisibility);window.removeEventListener('blur',onBlur)}
+  },[])
+  const countPaste=useCallback(()=>setPastes((n)=>n+1),[])
+  return {seconds,leaves,pastes,countPaste}
 }
