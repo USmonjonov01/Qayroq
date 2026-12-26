@@ -16,6 +16,7 @@ export default function ResultPage({task,attempt,attempts=[],result,onAnswer,sen
     <header><Title $passed={passed}>{passed?"Testlardan o'tdi":"Testlardan o'tmadi"}</Title><Meta>{task.title}. Urinish #{attempts.length||1}. Vaqt: {formatTime(attempt.seconds)} / {formatTime(task.minutes*60)}{overtime?' (limitdan oshdi)':''}. Paste: {attempt.pastes}. Sahifadan chiqish: {attempt.leaves}.</Meta></header>
     <Panel title={`Testlar: ${passedCount} / ${result.tests.length}`}><Tests>{result.tests.map((test,index)=><li key={`${test.name}-${index}`} data-failed={!test.passed}>{test.name}<small>{test.passed?"O'tdi":"Yiqildi"}{test.hidden&&', yashirin test'}</small></li>)}</Tests></Panel>
     <Panel title="Kod sifati bo'yicha AI izohi"><Text>{result.review}</Text></Panel>
+    {result.hints?.length>0&&<Panel title="Yechim davomida berilgan ishoralar">{result.hints.map((item,index)=><div key={index} style={{padding:'8px 0'}}><Meta>{index+1}. {item.focus}</Meta><Text>{item.hint}</Text></div>)}</Panel>}
     {attempts.length>1&&<Panel title="Urinishlar tarixi">{attempts.map((item,index)=><div key={item.id} style={{display:'flex',justifyContent:'space-between',gap:12,padding:'6px 0'}}><span>#{attempts.length-index} · {formatTime(item.seconds)}</span><Tag color={item.passed?'success':'error'}>{item.passed?'Muvaffaqiyatli':'Xatoli'}</Tag></div>)}</Panel>}
     <Panel title={result.question||"Yechim izohi"}>
       {sent?<Text role="status">Izoh saqlandi: {attempt.explanation||answer}</Text>:<>
