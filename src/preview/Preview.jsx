@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Alert, Button, Card, Input, Spin, Typography } from 'antd'
 import { BrowserRouter, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import AppLayout from '../components/Header'
-import { createApi, getApiError } from '../services/api'
+import { createApi, getApiError, login } from '../services/api'
 import HomePage from '../pages/HomePage'
 import ProfilePage from '../pages/ProfilePage'
 import ResultPage from '../pages/ResultPage'
@@ -11,20 +11,18 @@ import TaskPage from '../pages/TaskPage'
 
 const { Title, Paragraph } = Typography
 
-function ApiKeyGate({ onConnect }) {
-  const [key, setKey] = useState('')
+function LoginGate({ onLogin }) {
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const connect = async () => {
-    if (!key.trim()) return
+  const submit = async () => {
     setLoading(true)
     setError('')
     try {
-      const api = createApi(key.trim())
-      await api.get('/api/ping')
-      sessionStorage.setItem('qayroq_access_key', key.trim())
-      onConnect(key.trim())
+      const session = await login({ username, password })
+      onLogin(session.token)
     } catch (err) {
       setError(getApiError(err))
     } finally {
@@ -36,17 +34,12 @@ function ApiKeyGate({ onConnect }) {
     <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24 }}>
       <Card style={{ width: 'min(100%, 420px)' }}>
         <Title level={2}>Qayroq</Title>
-        <Paragraph>Backend bilan ulanish uchun APP_ACCESS_KEY kalitini kiriting. Kalit faqat shu brauzer sessiyasida saqlanadi.</Paragraph>
-        <Input.Password
-          value={key}
-          onChange={(event) => setKey(event.target.value)}
-          onPressEnter={connect}
-          placeholder="APP_ACCESS_KEY"
-          autoComplete="current-password"
-        />
+        <Paragraph>Administrator hisobingiz bilan tizimga kiring.</Paragraph>
+        <Input value={username} onChange={(event) => setUsername(event.target.value)} onPressEnter={submit} placeholder="Username" autoComplete="username" />
+        <Input.Password style={{ marginTop: 12 }} value={password} onChange={(event) => setPassword(event.target.value)} onPressEnter={submit} placeholder="Parol" autoComplete="current-password" />
         {error && <Alert style={{ marginTop: 12 }} type="error" showIcon message={error} />}
-        <Button block type="primary" style={{ marginTop: 16 }} loading={loading} disabled={!key.trim()} onClick={connect}>
-          Backendga ulanish
+        <Button block type="primary" style={{ marginTop: 16 }} loading={loading} disabled={!username.trim() || !password} onClick={submit}>
+          Tizimga kirish
         </Button>
       </Card>
     </main>
@@ -152,25 +145,25 @@ function Stats({ api }) {
   return <StatsPage {...data} />
 }
 
-function Profile({ api }) {
+function Profile({ api, onTokenChange }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const load = useCallback(() => api.get('/api/profile').then(({ data: value }) => { setData(value); setError('') }).catch((err) => setError(getApiError(err))), [api])
   useEffect(() => { load() }, [load])
   if (!data) return <PageState error={error} retry={load} />
-  return <ProfilePage profile={data.profile} stamps={data.stamps} />
+  return <ProfilePage profile={data.profile} stamps={data.stamps} username={data.admin?.username} onUpdate={async (values) => { const { data: session } = await api.patch('/api/auth/profile', values); onTokenChange(session.token); return session.admin }} />
 }
 
-function ConnectedApp({ api }) {
+function ConnectedApp({ api, onLogout, onTokenChange }) {
   return (
     <BrowserRouter>
       <Routes>
-        <Route element={<AppLayout />}>
+        <Route element={<AppLayout onLogout={onLogout} />}>
           <Route path="/" element={<Home api={api} />} />
           <Route path="/tasks/:id" element={<Task api={api} />} />
           <Route path="/tasks/:id/result" element={<Result api={api} />} />
           <Route path="/stats" element={<Stats api={api} />} />
-          <Route path="/profile" element={<Profile api={api} />} />
+          <Route path="/profile" element={<Profile api={api} onTokenChange={onTokenChange} />} />
         </Route>
       </Routes>
     </BrowserRouter>
@@ -178,8 +171,33 @@ function ConnectedApp({ api }) {
 }
 
 export default function Preview() {
-  const [accessKey, setAccessKey] = useState(() => sessionStorage.getItem('qayroq_access_key') || '')
-  const api = useMemo(() => accessKey ? createApi(accessKey) : null, [accessKey])
-  if (!accessKey) return <ApiKeyGate onConnect={setAccessKey} />
-  return <ConnectedApp api={api} />
+  const [token, setToken] = useState(() => sessionStorage.getItem('qayroq_session') || '')
+  const [checking, setChecking] = useState(Boolean(sessionStorage.getItem('qayroq_session')))
+  const api = useMemo(() => token ? createApi(token) : null, [token])
+
+  useEffect(() => {
+    if (!api) {
+      setChecking(false)
+      return
+    }
+    api.get('/api/auth/me')
+      .catch(() => {
+        sessionStorage.removeItem('qayroq_session')
+        setToken('')
+      })
+      .finally(() => setChecking(false))
+  }, [api])
+
+  const saveToken = (value) => {
+    sessionStorage.setItem('qayroq_session', value)
+    setToken(value)
+  }
+  const logout = () => {
+    sessionStorage.removeItem('qayroq_session')
+    setToken('')
+  }
+
+  if (checking) return <PageState />
+  if (!token) return <LoginGate onLogin={saveToken} />
+  return <ConnectedApp api={api} onLogout={logout} onTokenChange={saveToken} />
 }
