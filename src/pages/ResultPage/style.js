@@ -1,0 +1,44 @@
+import styled from 'styled-components'
+import { colors, fonts } from '../../theme'
+
+export const Title = styled.h1`
+  margin: 12px 0 4px;
+  font-family: ${fonts.display};
+  font-size: clamp(40px, 8vw, 64px);
+  line-height: 1;
+  color: ${({ $passed }) => ($passed ? colors.good : colors.bad)};
+`
+
+export const Meta = styled.p`
+  margin: 0;
+  color: ${colors.muted};
+`
+
+export const Tests = styled.ul`
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+
+  li {
+    padding-left: 12px;
+    border-left: 3px solid ${colors.good};
+  }
+  li[data-failed='true'] {
+    border-color: ${colors.bad};
+  }
+  small {
+    display: block;
+    color: ${colors.muted};
+  }
+`
+
+export const Text = styled.p`
+  margin: 0 0 12px;
+  line-height: 1.6;
+`
+
+export const Actions = styled.div`
+  margin-top: 12px;
+`
