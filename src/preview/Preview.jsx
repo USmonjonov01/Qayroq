@@ -40,11 +40,14 @@ function Task({api}) {
     const onVisibility=()=>{if(document.visibilityState==='hidden')pause();else resume()}
     document.addEventListener('visibilitychange',onVisibility)
     const onPageHide=()=>pause()
+    const onPageShow=()=>resume()
     window.addEventListener('pagehide',onPageHide)
+    window.addEventListener('pageshow',onPageShow)
     return()=>{
       active=false
       document.removeEventListener('visibilitychange',onVisibility)
       window.removeEventListener('pagehide',onPageHide)
+      window.removeEventListener('pageshow',onPageShow)
       const authorization=api.defaults.headers.common?.Authorization||api.defaults.headers.Authorization
       fetch(`${api.defaults.baseURL||''}/api/tasks/${id}/pause`,{method:'POST',headers:authorization?{Authorization:authorization}:{},keepalive:true}).catch(()=>{})
     }
