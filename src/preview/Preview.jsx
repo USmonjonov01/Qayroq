@@ -20,11 +20,12 @@ function PageState({error,retry}) {
   return <div style={{display:'grid',placeItems:'center',minHeight:220}}><Spin size="large"/></div>
 }
 function Home({api}) {
-  const navigate=useNavigate(),[data,setData]=useState(null),[error,setError]=useState('')
+  const navigate=useNavigate(),[data,setData]=useState(null),[error,setError]=useState(''),[generatingTests,setGeneratingTests]=useState(false)
   const load=useCallback(()=>api.get('/api/today').then(({data:value})=>{setData(value);setError('')}).catch((err)=>setError(getApiError(err))),[api])
   useEffect(()=>{load()},[load])
+  const generateTestSet=async()=>{setGeneratingTests(true);setError('');try{await api.post('/api/test-set');await load()}catch(err){setError(getApiError(err))}finally{setGeneratingTests(false)}}
   if(!data)return <PageState error={error} retry={load}/>
-  return <HomePage tasks={data.tasks} unfinished={data.unfinished} verdict={data.verdict} onOpenTask={(task)=>navigate(`/tasks/${task.id}`)}/>
+  return <><HomePage tasks={data.tasks} testTasks={data.testTasks||[]} unfinished={data.unfinished} verdict={data.verdict} generatingTests={generatingTests} onGenerateTestSet={generateTestSet} onOpenTask={(task)=>navigate(`/tasks/${task.id}`)}/>{error&&<Alert style={{marginTop:16}} type="error" showIcon message={error}/>}</>
 }
 function Task({api}) {
   const {id}=useParams(),navigate=useNavigate(),[data,setData]=useState(null),[error,setError]=useState(''),[submitting,setSubmitting]=useState(false),[hint,setHint]=useState(null),[hintLoading,setHintLoading]=useState(false)
