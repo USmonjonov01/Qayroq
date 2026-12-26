@@ -193,9 +193,13 @@ export default function Preview() {
     sessionStorage.setItem('qayroq_session', value)
     setToken(value)
   }
-  const logout = () => {
-    sessionStorage.removeItem('qayroq_session')
-    setToken('')
+  const logout = async () => {
+    try {
+      await api.post('/api/auth/logout')
+    } finally {
+      sessionStorage.removeItem('qayroq_session')
+      setToken('')
+    }
   }
 
   if (checking) return <PageState />
