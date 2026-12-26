@@ -69,7 +69,6 @@ function Task({ api }) {
   const [submitting, setSubmitting] = useState(false)
 
   const load = useCallback(() => {
-    setData(null)
     setError('')
     api.get(`/api/tasks/${id}`)
       .then(async ({ data: task }) => {
@@ -112,13 +111,10 @@ function Result({ api }) {
     .then(({ data: value }) => { setData(value); setError('') })
     .catch((err) => setError(getApiError(err))), [api, id])
   useEffect(() => {
-    if (state) {
-      setData(state)
-      setError('')
-    } else {
-      load()
-    }
+    if (!state) load()
   }, [load, state])
+
+  const displayedData = state || data
 
   const sendExplanation = async (explanation) => {
     setSending(true)
@@ -129,10 +125,10 @@ function Result({ api }) {
     }
   }
 
-  if (!data) return <PageState error={error} retry={load} />
+  if (!displayedData) return <PageState error={error} retry={load} />
   return <>
     {error && <Alert style={{ marginBottom: 16 }} type="error" showIcon message={error} />}
-    <ResultPage task={data.task} attempt={data.attempt} result={data.result} onAnswer={sendExplanation} sending={sending} onClose={() => navigate('/')} />
+    <ResultPage task={displayedData.task} attempt={displayedData.attempt} result={displayedData.result} onAnswer={sendExplanation} sending={sending} onClose={() => navigate('/')} />
   </>
 }
 
@@ -185,10 +181,7 @@ export default function Preview() {
   const api = useMemo(() => token ? createApi(token) : null, [token])
 
   useEffect(() => {
-    if (!api) {
-      setChecking(false)
-      return
-    }
+    if (!api) return
     api.get('/api/auth/me')
       .catch(() => {
         sessionStorage.removeItem('qayroq_session')
