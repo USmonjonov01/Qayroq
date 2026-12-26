@@ -148,10 +148,19 @@ function Stats({ api }) {
 function Profile({ api, onTokenChange }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
-  const load = useCallback(() => api.get('/api/profile').then(({ data: value }) => { setData(value); setError('') }).catch((err) => setError(getApiError(err))), [api])
+  const load = useCallback(() => Promise.all([api.get('/api/profile'), api.get('/api/auth/me')])
+    .then(([profileResponse, authResponse]) => {
+      setData({ ...profileResponse.data, admin: authResponse.data.admin })
+      setError('')
+    })
+    .catch((err) => setError(getApiError(err))), [api])
   useEffect(() => { load() }, [load])
   if (!data) return <PageState error={error} retry={load} />
-  return <ProfilePage profile={data.profile} stamps={data.stamps} username={data.admin?.username} onUpdate={async (values) => { const { data: session } = await api.patch('/api/auth/profile', values); onTokenChange(session.token); return session.admin }} />
+  return <ProfilePage profile={data.profile} stamps={data.stamps} username={data.admin.username} onUpdate={async (values) => {
+    const { data: session } = await api.patch('/api/auth/profile', values)
+    onTokenChange(session.token)
+    return session.admin
+  }} />
 }
 
 function ConnectedApp({ api, onLogout, onTokenChange }) {
