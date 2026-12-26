@@ -7,9 +7,9 @@ import useAttempt from '../../hooks/useAttempt'
 import { Bar, Clock, Description, Stack } from './style'
 
 // Sahifaga key={task.id} bering, aks holda taymer keyingi topshiriqqa o'tib ketadi.
-export default function TaskPage({ task, onSubmit }) {
+export default function TaskPage({ task, initialSeconds = 0, submitting = false, onSubmit }) {
   const [answer, setAnswer] = useState(task.starter ?? '')
-  const { seconds, leaves, pastes, countPaste } = useAttempt()
+  const { seconds, leaves, pastes, countPaste } = useAttempt(initialSeconds)
   const unchanged = answer.trim() === (task.starter ?? '').trim()
 
   return (
@@ -33,7 +33,8 @@ export default function TaskPage({ task, onSubmit }) {
       <Button
         type="primary"
         size="large"
-        disabled={unchanged}
+        disabled={unchanged || submitting}
+        loading={submitting}
         onClick={() => onSubmit({ taskId: task.id, answer, seconds, leaves, pastes })}
       >
         Javobni topshirish

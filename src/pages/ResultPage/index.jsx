@@ -6,7 +6,7 @@ import { formatTime } from '../../components/taskMeta'
 import { Actions, Meta, Tests, Text, Title } from './style'
 
 // result: { tests: [{ name, passed, hidden }], review, question }
-export default function ResultPage({ task, attempt, result, onAnswer, onClose }) {
+export default function ResultPage({ task, attempt, result, onAnswer, sending = false, onClose }) {
   const [answer, setAnswer] = useState('')
   const [sent, setSent] = useState(false)
   const [blocked, setBlocked] = useState(false)
@@ -20,9 +20,16 @@ export default function ResultPage({ task, attempt, result, onAnswer, onClose })
     setBlocked(true)
   }
 
-  const send = () => {
-    onAnswer(answer.trim())
-    setSent(true)
+  const [sendError, setSendError] = useState('')
+
+  const send = async () => {
+    setSendError('')
+    try {
+      await onAnswer(answer.trim())
+      setSent(true)
+    } catch (error) {
+      setSendError(error.response?.data?.error || error.message || 'Izohni yuborib bo‘lmadi.')
+    }
   }
 
   return (
@@ -68,8 +75,9 @@ export default function ResultPage({ task, attempt, result, onAnswer, onClose })
               aria-label={result.question}
             />
             {blocked && <Meta role="alert">Paste ishlamaydi, qo'lda yozing.</Meta>}
+            {sendError && <Meta role="alert">{sendError}</Meta>}
             <Actions>
-              <Button type="primary" disabled={!answer.trim()} onClick={send}>
+              <Button type="primary" loading={sending} disabled={!answer.trim() || sending} onClick={send}>
                 Izohni topshirish
               </Button>
             </Actions>

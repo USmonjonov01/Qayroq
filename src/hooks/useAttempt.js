@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 // Bitta urinishni kuzatadi: vaqt, sahifadan chiqishlar, paste urinishlari.
-export default function useAttempt() {
-  const startedAt = useRef(null)
-  const [seconds, setSeconds] = useState(0)
+export default function useAttempt(initialSeconds = 0) {
+  const startedAt = useRef(Date.now() - initialSeconds * 1000)
+  const [seconds, setSeconds] = useState(initialSeconds)
   const [leaves, setLeaves] = useState(0)
   const [pastes, setPastes] = useState(0)
 
   useEffect(() => {
-    startedAt.current = Date.now()
     // Fon tabida interval sekinlashadi, shuning uchun vaqt Date.now() dan hisoblanadi.
     const timer = setInterval(() => setSeconds(Math.floor((Date.now() - startedAt.current) / 1000)), 1000)
     // blur boshqa tabga ham, boshqa dasturga ham o'tishni ushlaydi.
