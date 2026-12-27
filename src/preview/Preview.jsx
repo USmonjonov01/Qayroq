@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Button, Card, Input, Spin, Typography } from 'antd'
-import { BrowserRouter, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { BrowserRouter, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import AppLayout from '../components/Header'
 import { createApi, getApiError, login } from '../services/api'
 import HomePage from '../pages/HomePage'
@@ -25,10 +25,11 @@ function Home({api}) {
   useEffect(()=>{load()},[load])
   const generateTestSet=async()=>{setGeneratingTests(true);setError('');try{await api.post('/api/test-set');await load()}catch(err){setError(getApiError(err))}finally{setGeneratingTests(false)}}
   if(!data)return <PageState error={error} retry={load}/>
-  return <><HomePage tasks={data.tasks} testTasks={data.testTasks||[]} unfinished={data.unfinished} verdict={data.verdict} generatingTests={generatingTests} onGenerateTestSet={generateTestSet} onOpenTask={(task)=>navigate(`/tasks/${task.id}`)}/>{error&&<Alert style={{marginTop:16}} type="error" showIcon message={error}/>}</>
+  return <><HomePage tasks={data.tasks} testTasks={data.testTasks||[]} unfinished={data.unfinished} verdict={data.verdict} generatingTests={generatingTests} onGenerateTestSet={generateTestSet} onOpenTask={(task)=>navigate(task.status==='done'?`/tasks/${task.id}/result`:`/tasks/${task.id}`)}/>{error&&<Alert style={{marginTop:16}} type="error" showIcon message={error}/>}</>
 }
 function Task({api}) {
   const {id}=useParams(),navigate=useNavigate(),[data,setData]=useState(null),[error,setError]=useState(''),[submitting,setSubmitting]=useState(false),[hint,setHint]=useState(null),[hintLoading,setHintLoading]=useState(false)
+  const busy=useRef(false)
   const load=useCallback(()=>api.get(`/api/tasks/${id}`).then(async({data:task})=>{
     const {data:timer}=await api.post(`/api/tasks/${id}/start`)
     setData({task,initialSeconds:timer.seconds})
@@ -44,8 +45,11 @@ function Task({api}) {
     const onPageShow=()=>resume()
     window.addEventListener('pagehide',onPageHide)
     window.addEventListener('pageshow',onPageShow)
+    // Signal: to'xtasa, server vaqtni hisoblashni ham to'xtatadi.
+    const beat=setInterval(()=>{if(document.visibilityState==='visible'&&!busy.current)resume()},15000)
     return()=>{
       active=false
+      clearInterval(beat)
       document.removeEventListener('visibilitychange',onVisibility)
       window.removeEventListener('pagehide',onPageHide)
       window.removeEventListener('pageshow',onPageShow)
@@ -60,21 +64,21 @@ function Task({api}) {
     finally{setHintLoading(false)}
   }
   const submit=async({answer,leaves,pastes})=>{
-    setSubmitting(true);setError('')
-    try{const {data:result}=await api.post(`/api/tasks/${id}/submit`,{answer,leaves,pastes});navigate(`/tasks/${id}/result`,{state:result})}
-    catch(err){setError(getApiError(err))}finally{setSubmitting(false)}
+    busy.current=true;setSubmitting(true);setError('')
+    try{await api.post(`/api/tasks/${id}/submit`,{answer,leaves,pastes});navigate(`/tasks/${id}/result`)}
+    catch(err){setError(getApiError(err))}finally{busy.current=false;setSubmitting(false)}
   }
   if(!data||data.task.id!==id)return <PageState error={error} retry={load}/>
-  return <>{error&&<Alert style={{marginBottom:16}} type="error" showIcon message={error}/>}<TaskPage key={id} task={data.task} initialSeconds={data.initialSeconds} submitting={submitting} onSubmit={submit} onHint={requestHint} hint={hint} hintLoading={hintLoading}/></>
+  return <>{error&&<Alert style={{marginBottom:16}} type="error" showIcon message={error}/>}<TaskPage key={id} task={data.task} initialSeconds={data.initialSeconds} submitting={submitting} onSubmit={submit} onHint={requestHint} hint={hint} hintLoading={hintLoading} onStop={()=>navigate('/')}/></>
 }
 function Result({api}) {
-  const {id}=useParams(),{state}=useLocation(),navigate=useNavigate(),[data,setData]=useState(null),[error,setError]=useState(''),[sending,setSending]=useState(false)
+  const {id}=useParams(),navigate=useNavigate(),[data,setData]=useState(null),[error,setError]=useState(''),[sending,setSending]=useState(false)
   const load=useCallback(()=>api.get(`/api/tasks/${id}/result`).then(({data:value})=>{setData(value);setError('')}).catch((err)=>setError(getApiError(err))),[api,id])
-  useEffect(()=>{if(!state)load()},[load,state])
-  const displayedData=state||data
+  useEffect(()=>{load()},[load])
+  const displayedData=data?.task.id===id?data:null
   const sendExplanation=async(explanation,attemptId)=>{
     setSending(true)
-    try{await api.post(`/api/tasks/${id}/explanation`,{attemptId,explanation})}
+    try{await api.post(`/api/tasks/${id}/explanation`,{attemptId,explanation});await load()}
     finally{setSending(false)}
   }
   if(!displayedData)return <PageState error={error} retry={load}/>

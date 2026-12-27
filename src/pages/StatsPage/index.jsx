@@ -2,10 +2,11 @@ import { Columns, Stack } from '../../components/layout'
 import Panel from '../../components/Panel'
 import SpeedChart from '../../components/SpeedChart'
 import UptimeStrip from '../../components/UptimeStrip'
+import Weaknesses from '../../components/Weaknesses'
 import { formatTime } from '../../components/taskMeta'
 import { Numbers, Past } from './style'
 
-export default function StatsPage({ stats, history, speed, verdictHistory }) {
+export default function StatsPage({ stats, history, speed, verdictHistory, weaknesses }) {
   const { today, yesterday, streak } = stats
   const numbers = [
     ['Bugun', `${today.done} / ${today.total}`],
@@ -28,6 +29,10 @@ export default function StatsPage({ stats, history, speed, verdictHistory }) {
 
       <Panel title="Oxirgi 30 kun">
         <UptimeStrip days={history} />
+      </Panel>
+
+      <Panel title="Zaif joylaringiz">
+        <Weaknesses items={weaknesses} />
       </Panel>
 
       <Columns>

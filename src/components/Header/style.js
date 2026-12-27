@@ -5,6 +5,8 @@ export const Header = styled.header`
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   max-width: 1040px;
   margin: 0 auto;
   padding: 18px 16px;
@@ -19,6 +21,7 @@ export const Brand = styled.span`
 
 export const Nav = styled.nav`
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
 
   a {

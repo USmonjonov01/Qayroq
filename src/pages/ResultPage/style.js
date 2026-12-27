@@ -42,3 +42,10 @@ export const Text = styled.p`
 export const Actions = styled.div`
   margin-top: 12px;
 `
+
+export const Reply = styled.p`
+  margin: 0;
+  padding-left: 12px;
+  line-height: 1.6;
+  border-left: 3px solid ${({ $good }) => ($good ? colors.good : colors.bad)};
+`
