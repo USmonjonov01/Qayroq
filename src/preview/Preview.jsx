@@ -23,16 +23,23 @@ function Home({api}) {
   const navigate=useNavigate(),[data,setData]=useState(null),[error,setError]=useState(''),[generatingTests,setGeneratingTests]=useState(false)
   const load=useCallback(()=>api.get('/api/today').then(({data:value})=>{setData(value);setError('')}).catch((err)=>setError(getApiError(err))),[api])
   useEffect(()=>{load()},[load])
+  // Bugungi to'plam yaratilayotganda sahifa o'zi yangilanib turadi.
+  useEffect(()=>{
+    if(!data?.generating)return undefined
+    const timer=setTimeout(load,8000)
+    return()=>clearTimeout(timer)
+  },[data,load])
+  const generateToday=async()=>{setError('');try{await api.post('/api/today/generate');await load()}catch(err){setError(getApiError(err))}}
   const generateTestSet=async()=>{setGeneratingTests(true);setError('');try{await api.post('/api/test-set');await load()}catch(err){setError(getApiError(err))}finally{setGeneratingTests(false)}}
   if(!data)return <PageState error={error} retry={load}/>
-  return <><HomePage tasks={data.tasks} testTasks={data.testTasks||[]} unfinished={data.unfinished} verdict={data.verdict} generatingTests={generatingTests} onGenerateTestSet={generateTestSet} onOpenTask={(task)=>navigate(task.status==='done'?`/tasks/${task.id}/result`:`/tasks/${task.id}`)}/>{error&&<Alert style={{marginTop:16}} type="error" showIcon message={error}/>}</>
+  return <><HomePage tasks={data.tasks} testTasks={data.testTasks||[]} unfinished={data.unfinished} verdict={data.verdict} generating={data.generating} generationError={data.generationError} onGenerateToday={generateToday} generatingTests={generatingTests} onGenerateTestSet={generateTestSet} onOpenTask={(task)=>navigate(task.status==='done'?`/tasks/${task.id}/result`:`/tasks/${task.id}`)}/>{error&&<Alert style={{marginTop:16}} type="error" showIcon message={error}/>}</>
 }
 function Task({api}) {
   const {id}=useParams(),navigate=useNavigate(),[data,setData]=useState(null),[error,setError]=useState(''),[submitting,setSubmitting]=useState(false),[hint,setHint]=useState(null),[hintLoading,setHintLoading]=useState(false)
   const busy=useRef(false)
   const load=useCallback(()=>api.get(`/api/tasks/${id}`).then(async({data:task})=>{
     const {data:timer}=await api.post(`/api/tasks/${id}/start`)
-    setData({task,initialSeconds:timer.seconds})
+    setData({task,initialSeconds:timer.seconds,hintsLeft:timer.hintsLeft})
   }).catch((err)=>setError(getApiError(err))),[api,id])
   useEffect(()=>{load()},[load])
   useEffect(()=>{
@@ -59,7 +66,12 @@ function Task({api}) {
   },[api,id])
   const requestHint=async(answer)=>{
     setHintLoading(true);setError('')
-    try{const {data:value}=await api.post(`/api/tasks/${id}/hint`,{answer});setHint(value)}
+    try{
+      const {data:value}=await api.post(`/api/tasks/${id}/hint`,{answer})
+      setHint(value)
+      // Oldingi ishoralar ham ekranda qoladi.
+      setData((prev)=>({...prev,task:{...prev.task,hints:[...(prev.task.hints??[]),value]}}))
+    }
     catch(err){setError(getApiError(err))}
     finally{setHintLoading(false)}
   }
@@ -69,7 +81,7 @@ function Task({api}) {
     catch(err){setError(getApiError(err))}finally{busy.current=false;setSubmitting(false)}
   }
   if(!data||data.task.id!==id)return <PageState error={error} retry={load}/>
-  return <>{error&&<Alert style={{marginBottom:16}} type="error" showIcon message={error}/>}<TaskPage key={id} task={data.task} initialSeconds={data.initialSeconds} submitting={submitting} onSubmit={submit} onHint={requestHint} hint={hint} hintLoading={hintLoading} onStop={()=>navigate('/')}/></>
+  return <>{error&&<Alert style={{marginBottom:16}} type="error" showIcon message={error}/>}<TaskPage key={id} task={data.task} initialSeconds={data.initialSeconds} submitting={submitting} onSubmit={submit} onHint={requestHint} hint={hint} hintLoading={hintLoading} hintsLeft={hint?.left??data.hintsLeft} onStop={()=>navigate('/')}/></>
 }
 function Result({api}) {
   const {id}=useParams(),navigate=useNavigate(),[data,setData]=useState(null),[error,setError]=useState(''),[sending,setSending]=useState(false)

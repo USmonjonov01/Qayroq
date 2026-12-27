@@ -5,7 +5,7 @@ import { colors, fonts } from '../../theme'
 export const Edge = styled.div`
   display: flex;
   gap: 3px;
-  clip-path: polygon(0 0, 91% 0, 100% 100%, 0 100%);
+  clip-path: polygon(0 0, calc(100% - 40px) 0, 100% 100%, 0 100%);
 
   @media (max-width: 700px) {
     flex-direction: column;
@@ -37,7 +37,7 @@ export const Segment = styled.button`
     outline-offset: -4px;
   }
   &:last-child {
-    padding-right: 34px;
+    padding-right: 44px;
   }
   &:disabled {
     cursor: default;
