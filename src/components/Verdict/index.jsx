@@ -1,10 +1,10 @@
 import { Quote } from './style'
 
-export default function Verdict({ text }) {
+export default function Verdict({ text, label = 'Bugungi AI xulosasi', pending = false }) {
   return (
     <Quote>
-      <p>{text}</p>
-      <footer>Bugungi AI xulosasi</footer>
+      <p>{pending ? 'AI bugungi xulosani yozyapti…' : text}</p>
+      <footer>{pending ? 'Bugungi AI xulosasi' : label}</footer>
     </Quote>
   )
 }

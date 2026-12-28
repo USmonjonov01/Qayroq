@@ -4,7 +4,7 @@ import { javascript } from '@codemirror/lang-javascript'
 import { EditorView } from '@codemirror/view'
 import { Frame } from './style'
 
-export default function CodeEditor({ value, onChange, onBlockedInput }) {
+export default function CodeEditor({ value, onChange, onBlockedInput, readOnly = false }) {
   const extensions = useMemo(() => {
     const block = (event) => {
       event.preventDefault()
@@ -20,7 +20,7 @@ export default function CodeEditor({ value, onChange, onBlockedInput }) {
 
   return (
     <Frame>
-      <CodeMirror value={value} onChange={onChange} extensions={extensions} theme="dark" minHeight="320px" maxHeight="60vh" />
+      <CodeMirror value={value} onChange={onChange} extensions={extensions} theme="dark" readOnly={readOnly} minHeight="320px" maxHeight="60vh" />
     </Frame>
   )
 }

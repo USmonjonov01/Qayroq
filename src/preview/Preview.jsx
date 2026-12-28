@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Button, Card, Input, Spin, Typography } from 'antd'
-import { BrowserRouter, Route, Routes, useNavigate, useParams } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import AppLayout from '../components/Header'
 import { createApi, getApiError, login } from '../services/api'
 import HomePage from '../pages/HomePage'
 import ProfilePage from '../pages/ProfilePage'
-import ResultPage from '../pages/ResultPage'
 import StatsPage from '../pages/StatsPage'
 import TaskPage from '../pages/TaskPage'
 const { Title, Paragraph } = Typography
@@ -20,46 +19,48 @@ function PageState({error,retry}) {
   return <div style={{display:'grid',placeItems:'center',minHeight:220}}><Spin size="large"/></div>
 }
 function Home({api}) {
-  const navigate=useNavigate(),[data,setData]=useState(null),[error,setError]=useState(''),[generatingTests,setGeneratingTests]=useState(false)
+  const navigate=useNavigate(),[data,setData]=useState(null),[error,setError]=useState('')
   const load=useCallback(()=>api.get('/api/today').then(({data:value})=>{setData(value);setError('')}).catch((err)=>setError(getApiError(err))),[api])
   useEffect(()=>{load()},[load])
-  // Bugungi to'plam yaratilayotganda sahifa o'zi yangilanib turadi.
+  // Topshiriqlar yoki kun xulosasi tayyorlanayotganda sahifa o'zi yangilanib turadi.
   useEffect(()=>{
-    if(!data?.generating)return undefined
+    if(!data?.generating&&!data?.verdict.pending)return undefined
     const timer=setTimeout(load,8000)
     return()=>clearTimeout(timer)
   },[data,load])
   const generateToday=async()=>{setError('');try{await api.post('/api/today/generate');await load()}catch(err){setError(getApiError(err))}}
-  const generateTestSet=async()=>{setGeneratingTests(true);setError('');try{await api.post('/api/test-set');await load()}catch(err){setError(getApiError(err))}finally{setGeneratingTests(false)}}
   if(!data)return <PageState error={error} retry={load}/>
-  return <><HomePage tasks={data.tasks} testTasks={data.testTasks||[]} unfinished={data.unfinished} verdict={data.verdict} generating={data.generating} generationError={data.generationError} onGenerateToday={generateToday} generatingTests={generatingTests} onGenerateTestSet={generateTestSet} onOpenTask={(task)=>navigate(task.status==='done'?`/tasks/${task.id}/result`:`/tasks/${task.id}`)}/>{error&&<Alert style={{marginTop:16}} type="error" showIcon message={error}/>}</>
+  return <><HomePage tasks={data.tasks} unfinished={data.unfinished} verdict={data.verdict} generating={data.generating} generationError={data.generationError} onGenerateToday={generateToday} onOpenTask={(task)=>navigate(`/tasks/${task.id}`)}/>{error&&<Alert style={{marginTop:16}} type="error" showIcon message={error}/>}</>
 }
 function Task({api}) {
   const {id}=useParams(),navigate=useNavigate(),[data,setData]=useState(null),[error,setError]=useState(''),[submitting,setSubmitting]=useState(false),[hint,setHint]=useState(null),[hintLoading,setHintLoading]=useState(false)
-  const busy=useRef(false)
+  // live: vaqt hisoblanayotgan payt. Javob topshirilgach signal ham yuborilmaydi.
+  const live=useRef(false)
   const load=useCallback(()=>api.get(`/api/tasks/${id}`).then(async({data:task})=>{
-    const {data:timer}=await api.post(`/api/tasks/${id}/start`)
-    setData({task,initialSeconds:timer.seconds,hintsLeft:timer.hintsLeft})
+    const solving=task.status!=='done'
+    const outcome=task.attemptsCount>0?(await api.get(`/api/tasks/${id}/result`)).data:null
+    const timer=solving?(await api.post(`/api/tasks/${id}/start`)).data:null
+    live.current=solving
+    setData({task,solving,outcome,initialSeconds:timer?.seconds??0,hintsLeft:timer?.hintsLeft,round:0})
+    setError('')
   }).catch((err)=>setError(getApiError(err))),[api,id])
   useEffect(()=>{load()},[load])
   useEffect(()=>{
-    let active=true
-    const pause=()=>{if(active)api.post(`/api/tasks/${id}/pause`).catch(()=>{})}
-    const resume=()=>{if(active)api.post(`/api/tasks/${id}/start`).catch(()=>{})}
+    const pause=()=>{if(live.current)api.post(`/api/tasks/${id}/pause`).catch(()=>{})}
+    const resume=()=>{if(live.current)api.post(`/api/tasks/${id}/start`).catch(()=>{})}
     const onVisibility=()=>{if(document.visibilityState==='hidden')pause();else resume()}
     document.addEventListener('visibilitychange',onVisibility)
-    const onPageHide=()=>pause()
-    const onPageShow=()=>resume()
-    window.addEventListener('pagehide',onPageHide)
-    window.addEventListener('pageshow',onPageShow)
+    window.addEventListener('pagehide',pause)
+    window.addEventListener('pageshow',resume)
     // Signal: to'xtasa, server vaqtni hisoblashni ham to'xtatadi.
-    const beat=setInterval(()=>{if(document.visibilityState==='visible'&&!busy.current)resume()},15000)
+    const beat=setInterval(()=>{if(document.visibilityState==='visible')resume()},15000)
     return()=>{
-      active=false
       clearInterval(beat)
       document.removeEventListener('visibilitychange',onVisibility)
-      window.removeEventListener('pagehide',onPageHide)
-      window.removeEventListener('pageshow',onPageShow)
+      window.removeEventListener('pagehide',pause)
+      window.removeEventListener('pageshow',resume)
+      if(!live.current)return
+      live.current=false
       const authorization=api.defaults.headers.common?.Authorization||api.defaults.headers.Authorization
       fetch(`${api.defaults.baseURL||''}/api/tasks/${id}/pause`,{method:'POST',headers:authorization?{Authorization:authorization}:{},keepalive:true}).catch(()=>{})
     }
@@ -76,25 +77,36 @@ function Task({api}) {
     finally{setHintLoading(false)}
   }
   const submit=async({answer,leaves,pastes})=>{
-    busy.current=true;setSubmitting(true);setError('')
-    try{await api.post(`/api/tasks/${id}/submit`,{answer,leaves,pastes});navigate(`/tasks/${id}/result`)}
-    catch(err){setError(getApiError(err))}finally{busy.current=false;setSubmitting(false)}
+    live.current=false;setSubmitting(true);setError('')
+    try{
+      const {data:outcome}=await api.post(`/api/tasks/${id}/submit`,{answer,leaves,pastes})
+      setData((prev)=>({...prev,task:outcome.task,outcome,solving:false}))
+    }catch(err){live.current=true;setError(getApiError(err))}
+    finally{setSubmitting(false)}
+  }
+  const retry=async()=>{
+    setError('')
+    try{
+      const {data:timer}=await api.post(`/api/tasks/${id}/start`)
+      live.current=true;setHint(null)
+      setData((prev)=>({...prev,solving:true,initialSeconds:timer.seconds,hintsLeft:timer.hintsLeft,round:prev.round+1,task:{...prev.task,hints:[]}}))
+    }catch(err){setError(getApiError(err))}
+  }
+  const explain=async(explanation,attemptId)=>{
+    try{await api.post(`/api/tasks/${id}/explanation`,{attemptId,explanation})}
+    finally{const {data:outcome}=await api.get(`/api/tasks/${id}/result`);setData((prev)=>({...prev,outcome}))}
+  }
+  const analyze=async(attemptId)=>{
+    const {data:outcome}=await api.post(`/api/tasks/${id}/analysis`,{attemptId})
+    setData((prev)=>({...prev,outcome}))
   }
   if(!data||data.task.id!==id)return <PageState error={error} retry={load}/>
-  return <>{error&&<Alert style={{marginBottom:16}} type="error" showIcon message={error}/>}<TaskPage key={id} task={data.task} initialSeconds={data.initialSeconds} submitting={submitting} onSubmit={submit} onHint={requestHint} hint={hint} hintLoading={hintLoading} hintsLeft={hint?.left??data.hintsLeft} onStop={()=>navigate('/')}/></>
+  return <>{error&&<Alert style={{marginBottom:16}} type="error" showIcon message={error}/>}<TaskPage key={`${id}:${data.round}`} task={data.task} solving={data.solving} outcome={data.outcome} initialSeconds={data.initialSeconds} submitting={submitting} onSubmit={submit} onHint={requestHint} hint={hint} hintLoading={hintLoading} hintsLeft={hint?.left??data.hintsLeft} onExplain={explain} onAnalyze={analyze} onRetry={retry} onStop={()=>navigate('/')}/></>
 }
-function Result({api}) {
-  const {id}=useParams(),navigate=useNavigate(),[data,setData]=useState(null),[error,setError]=useState(''),[sending,setSending]=useState(false)
-  const load=useCallback(()=>api.get(`/api/tasks/${id}/result`).then(({data:value})=>{setData(value);setError('')}).catch((err)=>setError(getApiError(err))),[api,id])
-  useEffect(()=>{load()},[load])
-  const displayedData=data?.task.id===id?data:null
-  const sendExplanation=async(explanation,attemptId)=>{
-    setSending(true)
-    try{await api.post(`/api/tasks/${id}/explanation`,{attemptId,explanation});await load()}
-    finally{setSending(false)}
-  }
-  if(!displayedData)return <PageState error={error} retry={load}/>
-  return <>{error&&<Alert style={{marginBottom:16}} type="error" showIcon message={error}/>}<ResultPage task={displayedData.task} attempt={displayedData.attempt} attempts={displayedData.attempts||[]} result={displayedData.result} onAnswer={sendExplanation} sending={sending} onRetry={()=>navigate(`/tasks/${id}`)} onClose={()=>navigate('/')}/></>
+// Eski /result havolalari topshiriq sahifasiga o'tadi.
+function OldResult() {
+  const {id}=useParams()
+  return <Navigate to={`/tasks/${id}`} replace/>
 }
 function Stats({api}) {
   const [data,setData]=useState(null),[error,setError]=useState('')
@@ -111,7 +123,7 @@ function Profile({api,onTokenChange}) {
   return <ProfilePage profile={data.profile} stamps={data.stamps} username={data.admin.username} onUpdate={async(values)=>{const {data:session}=await api.patch('/api/auth/profile',values);onTokenChange(session.token);return session.admin}}/>
 }
 function ConnectedApp({api,onLogout,onTokenChange}) {
-  return <BrowserRouter><Routes><Route element={<AppLayout onLogout={onLogout}/>}><Route path="/" element={<Home api={api}/>}/><Route path="/tasks/:id" element={<Task api={api}/>}/><Route path="/tasks/:id/result" element={<Result api={api}/>}/><Route path="/stats" element={<Stats api={api}/>}/><Route path="/profile" element={<Profile api={api} onTokenChange={onTokenChange}/>}/></Route></Routes></BrowserRouter>
+  return <BrowserRouter><Routes><Route element={<AppLayout onLogout={onLogout}/>}><Route path="/" element={<Home api={api}/>}/><Route path="/tasks/:id" element={<Task api={api}/>}/><Route path="/tasks/:id/result" element={<OldResult/>}/><Route path="/stats" element={<Stats api={api}/>}/><Route path="/profile" element={<Profile api={api} onTokenChange={onTokenChange}/>}/></Route></Routes></BrowserRouter>
 }
 export default function Preview() {
   const [token,setToken]=useState(()=>sessionStorage.getItem('qayroq_session')||''),[checking,setChecking]=useState(Boolean(sessionStorage.getItem('qayroq_session')))
