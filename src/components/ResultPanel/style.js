@@ -36,6 +36,7 @@ export const Tests = styled.ul`
 
 export const Text = styled.p`
   margin: 0 0 12px;
+  white-space: pre-wrap;
   line-height: 1.6;
 `
 
