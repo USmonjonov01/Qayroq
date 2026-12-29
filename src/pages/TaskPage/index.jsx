@@ -1,15 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, Tag } from 'antd'
 import CodeEditor from '../../components/CodeEditor'
+import MethodLab from '../../components/MethodLab'
 import Panel from '../../components/Panel'
 import ResultPanel from '../../components/ResultPanel'
+import Runner from '../../components/Runner'
 import { formatTime, typeLabel } from '../../components/taskMeta'
 import useAttempt from '../../hooks/useAttempt'
+import { setProtected } from '../../runner/guard'
 import { Bar, Clock, Description, Stack } from './style'
 
 export default function TaskPage({task,initialSeconds=0,solving=true,outcome=null,submitting=false,onExplain,onAnalyze,onRetry,onSubmit,onHint,hint,hintLoading=false,hintsLeft,onStop}) {
   const previous=task.lastAnswer??task.starter??''
-  const [answer,setAnswer]=useState(previous)
+  // Qoralama saqlanadi: sahifa yangilansa ham yozilgan kod yo'qolmaydi.
+  const draftKey=`qayroq_draft_${task.id}`
+  const [answer,setAnswer]=useState(()=>{try{return (solving&&localStorage.getItem(draftKey))||previous}catch{return previous}})
+  useEffect(()=>{try{if(solving)localStorage.setItem(draftKey,answer);else localStorage.removeItem(draftKey)}catch{/* xotira yopiq */}},[answer,solving,draftKey])
+  const isOutput=task.type==='output'
+  // Backend "code" va "functionName" yubormasa, matndan ajratib olinadi.
+  const outputCode=isOutput?(task.code??task.description.split('\n\n').slice(1).join('\n\n')):null
+  useEffect(()=>{if(isOutput)setProtected(task.id,task.status==='done'?null:outputCode)},[isOutput,task.id,task.status,outputCode])
+  const functionName=task.functionName??task.starter?.match(/(?:function\s+|(?:const|let)\s+)([A-Za-z_$][\w$]*)/)?.[1]
   const {seconds,leaves,pastes,countPaste}=useAttempt(initialSeconds,solving&&!submitting)
   // Topshirilgandan keyin natija shu sahifaning o'zida ochiladi.
   const resultRef=useRef(null)
@@ -30,6 +41,9 @@ export default function TaskPage({task,initialSeconds=0,solving=true,outcome=nul
     </Panel>}
     {task.format&&<Panel title="Javobni qanday yozish kerak"><Description>{task.format}</Description></Panel>}
     <CodeEditor value={answer} onChange={setAnswer} onBlockedInput={countPaste} readOnly={!solving||submitting}/>
+    {isOutput
+      ? solving&&<MethodLab onBlockedInput={countPaste}/>
+      : <Runner type={task.type} code={answer} functionName={functionName} examples={task.type==='react'?[]:task.examples}/>}
     {solving&&<div style={{display:'flex',gap:10,flexWrap:'wrap'}}>
       <Button onClick={()=>onHint?.(answer)} loading={hintLoading} disabled={hintLoading||submitting||hintsLeft===0}>{hintsLeft===0?'Bugungi ishoralar tugadi':hintsLeft>0?`Ishora so'rash (${hintsLeft} ta qoldi)`:"Ishora so'rash"}</Button>
       <Button type="primary" size="large" disabled={!answer.trim()||(task.type!=='output'&&unchanged)||submitting} loading={submitting} onClick={()=>onSubmit({taskId:task.id,answer,leaves,pastes})}>Javobni topshirish</Button>

@@ -17,7 +17,8 @@ export default function useAttempt(initialSeconds = 0, running = true) {
       else if(!resumedAt)resumedAt=Date.now()
       tick()
     }
-    const onBlur=()=>setLeaves((n)=>n+1)
+    // Ko'rinish oynasi (iframe) ichiga bosish sahifadan chiqish emas.
+    const onBlur=()=>setTimeout(()=>{if(document.activeElement?.tagName!=='IFRAME')setLeaves((n)=>n+1)},0)
     const timer=setInterval(tick,1000)
     document.addEventListener('visibilitychange',onVisibility)
     window.addEventListener('blur',onBlur)
