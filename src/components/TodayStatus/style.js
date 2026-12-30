@@ -6,20 +6,20 @@ export const Box = styled.div`
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
-  padding: 20px;
+  padding: 22px;
+  border-radius: 16px;
   background: ${colors.panel};
-  border-left: 4px solid ${({ $bad }) => ($bad ? colors.bad : colors.border)};
+  border: 2px ${({ $bad }) => ($bad ? `solid ${colors.bad}` : `dashed ${colors.border}`)};
 `
 
-export const Text = styled.p`
+export const Text = styled.div`
   flex: 1;
   min-width: 200px;
-  margin: 0;
-  display: grid;
-  gap: 4px;
 
+  strong {
+    display: block;
+  }
   span {
-    opacity: 0.7;
-    font-size: 14px;
+    color: ${colors.muted};
   }
 `

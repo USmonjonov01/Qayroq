@@ -28,6 +28,6 @@ export const Hint = styled.p`
 
   code {
     font-family: ${fonts.code};
-    color: ${colors.spark};
+    color: ${colors.output};
   }
 `

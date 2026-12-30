@@ -1,31 +1,47 @@
 import { theme } from 'antd'
 
-// Har rang bitta ma'noni bildiradi.
+// Rang faqat ma'no beradi: yo'nalish, bajarildi yoki yiqildi. Qora: bosiladigan joy.
 export const colors = {
-  bg: '#1b1f27',
-  panel: '#242a35',
-  border: '#363e4c',
-  text: '#e9edf3',
-  muted: '#96a1b3', // kulrang: qolgan hamma narsa
-  spark: '#ff9f1c', // to'q sariq: bosiladigan joy
-  good: '#3ecf8e', // yashil: bajarildi
-  bad: '#ff6257', // qizil: o'tkazib yuborildi
+  bg: '#e9ecf3',
+  panel: '#ffffff',
+  sunken: '#f4f6fa',
+  border: '#d6dae5',
+  text: '#15161c',
+  muted: '#5b6073',
+  spark: '#2f4bff',
+  good: '#0f7a55',
+  bad: '#c52f3a',
+  console: '#15161c',
+  consoleText: '#eef0f6',
+  algorithm: '#2f4bff',
+  output: '#7434d6',
+  react: '#007a70',
+  review: '#c4236b',
 }
 
 export const fonts = {
-  display: "'Big Shoulders Variable', sans-serif",
-  body: "'Onest Variable', system-ui, sans-serif",
-  code: "'JetBrains Mono Variable', monospace",
+  display: "'Unbounded Variable', sans-serif",
+  body: "'Golos Text Variable', system-ui, sans-serif",
+  code: "'Fira Code Variable', monospace",
 }
 
+// Imzo: qayrab chiqarilgandek qiya kesilgan qirra.
+export const bevel = (size) => `polygon(0 0, calc(100% - ${size}px) 0, 100% ${size}px, 100% 100%, 0 100%)`
+
 export const antdTheme = {
-  algorithm: theme.darkAlgorithm,
+  algorithm: theme.defaultAlgorithm,
   token: {
-    colorPrimary: colors.spark,
-    colorBgBase: colors.bg,
-    colorBgContainer: colors.panel,
-    colorTextLightSolid: '#1b1206',
+    colorPrimary: colors.text,
+    colorInfo: colors.spark,
+    colorLink: colors.spark,
+    colorText: colors.text,
+    colorBorder: colors.border,
+    colorSuccess: colors.good,
+    colorError: colors.bad,
     fontFamily: fonts.body,
-    borderRadius: 4,
+    fontSize: 15,
+    borderRadius: 10,
+    controlHeight: 40,
+    controlHeightLG: 50,
   },
 }

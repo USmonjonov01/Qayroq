@@ -1,20 +1,22 @@
 import styled from 'styled-components'
-import { colors, fonts } from '../../theme'
+import { bevel, colors } from '../../theme'
 
 export const Quote = styled.blockquote`
   margin: 0;
-  padding: 22px 0 22px 22px;
-  border-left: 6px solid ${colors.muted};
+  padding: 22px;
+  background: ${colors.text};
+  color: #fff;
+  border-radius: 16px 0 16px 16px;
+  clip-path: ${bevel(28)};
 
   p {
-    margin: 0 0 10px;
-    font-family: ${fonts.display};
-    font-size: 30px;
-    font-weight: 600;
-    line-height: 1.15;
+    margin: 0 0 12px;
+    font-size: 17px;
+    line-height: 1.6;
+    white-space: pre-wrap;
   }
   footer {
-    color: ${colors.muted};
+    color: #aeb4c8;
     font-size: 13px;
   }
 `

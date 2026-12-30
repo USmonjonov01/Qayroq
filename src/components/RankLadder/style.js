@@ -1,27 +1,40 @@
 import styled from 'styled-components'
-import { colors, fonts } from '../../theme'
+import { bevel, colors } from '../../theme'
 
 export const Ladder = styled.ol`
-  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: end;
+  gap: 6px;
   margin: 0;
   padding: 0;
-  display: flex;
-  gap: 3px;
+  list-style: none;
 `
 
 export const Step = styled.li`
-  flex: 1;
-  padding-top: 10px;
-  border-top: 10px solid ${({ $passed, $current }) => ($passed ? colors.good : $current ? colors.text : colors.border)};
-  color: ${({ $passed, $current }) => ($passed || $current ? colors.text : colors.muted)};
-  font-family: ${fonts.display};
-  font-size: 20px;
-  font-weight: ${({ $current }) => ($current ? 800 : 500)};
+  position: relative;
+  min-height: 52px;
+  padding: 10px 8px;
+  clip-path: ${bevel(14)};
+  font-weight: 700;
+  background: ${({ $passed, $current }) =>
+    $current ? colors.algorithm : $passed ? colors.text : colors.panel};
+  color: ${({ $passed, $current }) => ($current || $passed ? '#fff' : colors.muted)};
+  padding-bottom: ${({ $current }) => ($current ? '24px' : '10px')};
 
   small {
     display: block;
-    font-family: ${fonts.body};
-    font-size: 12px;
-    color: ${colors.muted};
+    font-weight: 400;
+  }
+
+  @media (max-width: 560px) {
+    small {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
   }
 `

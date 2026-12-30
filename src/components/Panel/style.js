@@ -1,16 +1,15 @@
 import styled from 'styled-components'
-import { colors, fonts } from '../../theme'
+import { colors } from '../../theme'
 
 export const Box = styled.section`
   background: ${colors.panel};
-  border-radius: 4px;
+  border-radius: 16px;
   padding: 22px;
   min-width: 0;
 
   h2 {
-    margin: 0 0 16px;
-    font-family: ${fonts.display};
-    font-size: 24px;
+    margin-bottom: 14px;
+    font-size: 17px;
     font-weight: 700;
   }
 `

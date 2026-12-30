@@ -1,20 +1,19 @@
-import { Button } from 'antd'
 import { NavLink, Outlet } from 'react-router-dom'
-import { Brand, Header, Main, Nav } from './style'
+import { Brand, Exit, Main, Nav, Rail, Shell } from './style'
 
 export default function AppLayout({ onLogout }) {
   return (
-    <>
-      <Header>
-        <Brand>Qayroq</Brand>
-        <Nav>
-          <NavLink to="/" end>Bosh sahifa</NavLink>
+    <Shell>
+      <Rail>
+        <Brand>qayroq</Brand>
+        <Nav aria-label="Asosiy">
+          <NavLink to="/" end>Bugun</NavLink>
           <NavLink to="/stats">Statistika</NavLink>
           <NavLink to="/profile">Profil</NavLink>
-          <Button size="small" onClick={onLogout}>Chiqish</Button>
         </Nav>
-      </Header>
+        <Exit type="button" onClick={onLogout}>Chiqish</Exit>
+      </Rail>
       <Main><Outlet /></Main>
-    </>
+    </Shell>
   )
 }

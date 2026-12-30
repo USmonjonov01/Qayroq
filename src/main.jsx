@@ -3,9 +3,9 @@ import { createRoot } from 'react-dom/client'
 import { ConfigProvider } from 'antd'
 import { antdTheme } from './theme'
 import Preview from './preview/Preview'
-import '@fontsource-variable/big-shoulders'
-import '@fontsource-variable/onest'
-import '@fontsource-variable/jetbrains-mono'
+import '@fontsource-variable/unbounded'
+import '@fontsource-variable/golos-text'
+import '@fontsource-variable/fira-code'
 import './index.css'
 
 createRoot(document.getElementById('root')).render(

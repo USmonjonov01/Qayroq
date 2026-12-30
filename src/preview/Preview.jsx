@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Button, Card, Input, Spin, Typography } from 'antd'
+import { Alert } from 'antd'
 import { BrowserRouter, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import AppLayout from '../components/Header'
 import { createApi, getApiError, login } from '../services/api'
@@ -7,16 +7,13 @@ import HomePage from '../pages/HomePage'
 import ProfilePage from '../pages/ProfilePage'
 import StatsPage from '../pages/StatsPage'
 import TaskPage from '../pages/TaskPage'
-const { Title, Paragraph } = Typography
+import LoginScreen from '../components/LoginScreen'
+import PageState from '../components/PageState'
 
 function LoginGate({ onLogin }) {
   const [username,setUsername]=useState(''),[password,setPassword]=useState(''),[error,setError]=useState(''),[loading,setLoading]=useState(false)
-  const submit=async()=>{setLoading(true);setError('');try{const session=await login({username,password});onLogin(session.token)}catch(err){setError(getApiError(err))}finally{setLoading(false)}}
-  return <main style={{minHeight:'100vh',display:'grid',placeItems:'center',padding:24}}><Card style={{width:'min(100%,420px)'}}><Title level={2}>Qayroq</Title><Paragraph>Administrator hisobingiz bilan tizimga kiring.</Paragraph><Input value={username} onChange={(e)=>setUsername(e.target.value)} onPressEnter={submit} placeholder="Username" autoComplete="username"/><Input.Password style={{marginTop:12}} value={password} onChange={(e)=>setPassword(e.target.value)} onPressEnter={submit} placeholder="Parol" autoComplete="current-password"/>{error&&<Alert style={{marginTop:12}} type="error" showIcon message={error}/>}<Button block type="primary" style={{marginTop:16}} loading={loading} disabled={!username.trim()||!password} onClick={submit}>Tizimga kirish</Button></Card></main>
-}
-function PageState({error,retry}) {
-  if(error)return <Alert type="error" showIcon message="Ma’lumotni yuklab bo‘lmadi" description={error} action={<Button size="small" onClick={retry}>Qayta urinish</Button>}/>
-  return <div style={{display:'grid',placeItems:'center',minHeight:220}}><Spin size="large"/></div>
+  const submit=async()=>{if(loading||!username.trim()||!password)return;setLoading(true);setError('');try{const session=await login({username,password});onLogin(session.token)}catch(err){setError(getApiError(err))}finally{setLoading(false)}}
+  return <LoginScreen username={username} password={password} error={error} loading={loading} onUsername={setUsername} onPassword={setPassword} onSubmit={submit}/>
 }
 function Home({api}) {
   const navigate=useNavigate(),[data,setData]=useState(null),[error,setError]=useState('')
