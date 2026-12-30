@@ -36,7 +36,7 @@ export const Rail = styled.header`
 export const Brand = styled.span`
   align-self: flex-start;
   padding: 8px 20px 8px 14px;
-  background: ${colors.text};
+  background: ${colors.slab};
   color: #fff;
   clip-path: ${bevel(14)};
   font-family: ${fonts.display};
@@ -75,9 +75,31 @@ export const Nav = styled.nav`
   }
 `
 
-export const Exit = styled.button`
+export const Foot = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
   margin-top: auto;
-  align-self: flex-start;
+
+  @media (max-width: 760px) {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 0;
+
+    /* Telefonda faqat belgi ko'rinadi, yozuv ekran o'quvchiga qoladi. */
+    .label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+`
+
+export const Exit = styled.button`
   padding: 8px 14px;
   border: 0;
   background: none;
@@ -87,11 +109,6 @@ export const Exit = styled.button`
 
   &:hover {
     color: ${colors.bad};
-  }
-
-  @media (max-width: 760px) {
-    margin-top: 0;
-    align-self: center;
   }
 `
 

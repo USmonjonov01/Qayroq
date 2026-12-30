@@ -4,7 +4,7 @@ import { bevel, colors } from '../../theme'
 export const Quote = styled.blockquote`
   margin: 0;
   padding: 22px;
-  background: ${colors.text};
+  background: ${colors.slab};
   color: #fff;
   border-radius: 16px 0 16px 16px;
   clip-path: ${bevel(28)};

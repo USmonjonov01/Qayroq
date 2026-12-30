@@ -1,5 +1,5 @@
 import styled from 'styled-components'
-import { bevel, colors, fonts } from '../../theme'
+import { solid, bevel, colors, fonts } from '../../theme'
 
 export const Meter = styled.div`
   display: grid;
@@ -19,7 +19,7 @@ export const Meter = styled.div`
 
 export const AllDone = styled.section`
   padding: 32px;
-  background: ${colors.good};
+  background: ${solid.good};
   color: #fff;
   border-radius: 16px 0 16px 16px;
   clip-path: ${bevel(64)};

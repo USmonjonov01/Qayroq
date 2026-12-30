@@ -1,7 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ConfigProvider } from 'antd'
-import { antdTheme } from './theme'
+import AppTheme from './components/AppTheme'
 import Preview from './preview/Preview'
 import '@fontsource-variable/unbounded'
 import '@fontsource-variable/golos-text'
@@ -10,8 +9,8 @@ import './index.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <ConfigProvider theme={antdTheme}>
+    <AppTheme>
       <Preview />
-    </ConfigProvider>
+    </AppTheme>
   </StrictMode>,
 )

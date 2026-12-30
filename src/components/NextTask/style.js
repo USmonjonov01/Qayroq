@@ -1,12 +1,12 @@
 import styled from 'styled-components'
-import { bevel, colors, fonts } from '../../theme'
+import { solid, bevel, colors, fonts } from '../../theme'
 
 export const Block = styled.section`
   display: grid;
   justify-items: start;
   gap: 14px;
   padding: clamp(22px, 4vw, 40px);
-  background: ${({ $type }) => colors[$type] ?? colors.text};
+  background: ${({ $type }) => solid[$type] ?? colors.slab};
   color: #fff;
   border-radius: 16px 0 16px 16px;
   clip-path: ${bevel(64)};
@@ -29,6 +29,12 @@ export const Block = styled.section`
     min-width: 180px;
     border: 0;
     font-weight: 700;
+  }
+  /* Rangli blok ustida tugma ikkala mavzuda ham oq. */
+  button.ant-btn,
+  button.ant-btn:not(:disabled):hover {
+    background: #fff;
+    color: #15161c;
   }
 `
 

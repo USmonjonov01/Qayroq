@@ -1,7 +1,8 @@
 import styled from 'styled-components'
-import { colors, fonts } from '../../theme'
+import { colors, fonts, solid } from '../../theme'
 
 export const Page = styled.main`
+  position: relative;
   display: grid;
   grid-template-columns: 6fr 5fr;
   min-height: 100vh;
@@ -17,7 +18,7 @@ export const Art = styled.div`
   flex-direction: column;
   justify-content: flex-end;
   padding: clamp(24px, 6vw, 72px);
-  background: ${colors.algorithm};
+  background: ${solid.algorithm};
   color: #fff;
   clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%);
 
@@ -56,4 +57,11 @@ export const Form = styled.form`
     gap: 6px;
     color: ${colors.muted};
   }
+`
+
+export const Corner = styled.div`
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 1;
 `
