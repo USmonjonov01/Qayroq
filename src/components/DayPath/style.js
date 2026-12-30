@@ -1,5 +1,5 @@
 import styled from 'styled-components'
-import { colors } from '../../theme'
+import { solid, colors } from '../../theme'
 
 export const List = styled.ol`
   display: grid;
@@ -35,7 +35,7 @@ export const Step = styled.button`
     place-items: center;
     height: 36px;
     border-radius: 10px;
-    background: ${({ $done, $type }) => ($done ? colors.good : `${colors[$type]}1a`)};
+    background: ${({ $done, $type }) => ($done ? solid.good : `color-mix(in srgb, ${colors[$type]} 14%, transparent)`)};
     color: ${({ $done, $type }) => ($done ? '#fff' : colors[$type])};
   }
   strong {

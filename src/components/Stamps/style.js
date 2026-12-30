@@ -14,7 +14,7 @@ export const Stamp = styled.li`
   padding: 14px;
   border-radius: 12px 0 12px 12px;
   clip-path: ${bevel(18)};
-  background: ${({ $earned }) => ($earned ? colors.text : colors.sunken)};
+  background: ${({ $earned }) => ($earned ? colors.slab : colors.sunken)};
   color: ${({ $earned }) => ($earned ? '#fff' : colors.muted)};
 
   strong {

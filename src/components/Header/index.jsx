@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { Brand, Exit, Main, Nav, Rail, Shell } from './style'
+import ThemeToggle from '../ThemeToggle'
+import { Brand, Exit, Foot, Main, Nav, Rail, Shell } from './style'
 
 export default function AppLayout({ onLogout }) {
   return (
@@ -11,7 +12,10 @@ export default function AppLayout({ onLogout }) {
           <NavLink to="/stats">Statistika</NavLink>
           <NavLink to="/profile">Profil</NavLink>
         </Nav>
-        <Exit type="button" onClick={onLogout}>Chiqish</Exit>
+        <Foot>
+          <ThemeToggle />
+          <Exit type="button" onClick={onLogout}>Chiqish</Exit>
+        </Foot>
       </Rail>
       <Main><Outlet /></Main>
     </Shell>

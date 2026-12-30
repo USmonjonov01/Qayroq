@@ -1,5 +1,5 @@
 import styled from 'styled-components'
-import { colors } from '../../theme'
+import { solid, colors } from '../../theme'
 
 export const Grid = styled.div`
   display: grid;
@@ -21,11 +21,11 @@ export const Swatch = styled.span`
   color: ${colors.muted};
 
   &[data-kind='full'] {
-    background: ${colors.good};
+    background: ${solid.good};
     color: #fff;
   }
   &[data-kind='part'] {
-    background: #bfe5d5;
+    background: ${colors.partial};
     color: ${colors.text};
   }
   &[data-kind='none'] {

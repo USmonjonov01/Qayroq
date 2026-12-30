@@ -1,5 +1,5 @@
 import styled from 'styled-components'
-import { bevel, colors } from '../../theme'
+import { bevel, colors, solid } from '../../theme'
 
 export const Ladder = styled.ol`
   display: grid;
@@ -18,7 +18,7 @@ export const Step = styled.li`
   clip-path: ${bevel(14)};
   font-weight: 700;
   background: ${({ $passed, $current }) =>
-    $current ? colors.algorithm : $passed ? colors.text : colors.panel};
+    $current ? solid.algorithm : $passed ? colors.slab : colors.panel};
   color: ${({ $passed, $current }) => ($current || $passed ? '#fff' : colors.muted)};
   padding-bottom: ${({ $current }) => ($current ? '24px' : '10px')};
 

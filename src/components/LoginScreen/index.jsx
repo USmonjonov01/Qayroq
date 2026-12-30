@@ -1,9 +1,11 @@
 import { Alert, Button, Input } from 'antd'
-import { Art, Form, Page } from './style'
+import ThemeToggle from '../ThemeToggle'
+import { Art, Corner, Form, Page } from './style'
 
 export default function LoginScreen({ username, password, error, loading, onUsername, onPassword, onSubmit }) {
   return (
     <Page>
+      <Corner><ThemeToggle /></Corner>
       <Art>
         <h1>qayroq</h1>
         <p>Har kuni 5 ta topshiriq. O'tmaslashgan joyni charxlang.</p>

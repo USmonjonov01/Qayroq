@@ -4,10 +4,9 @@
 
 body {
   margin: 0;
-  background: #e9ecf3;
-  color: #15161c;
+  background: var(--c-bg);
+  color: var(--c-text);
   font-family: 'Golos Text Variable', system-ui, sans-serif;
-  color-scheme: light;
 }
 
 h1,
@@ -22,7 +21,7 @@ a {
 }
 
 :focus-visible {
-  outline: 3px solid #2f4bff;
+  outline: 3px solid var(--c-spark);
   outline-offset: 2px;
 }
 
