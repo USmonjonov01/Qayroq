@@ -1,26 +1,45 @@
-import Blade from '../../components/Blade'
 import Countdown from '../../components/Countdown'
-import { Stack } from '../../components/layout'
+import DayPath from '../../components/DayPath'
+import Debts from '../../components/Debts'
+import { Columns, PageHead, Stack } from '../../components/layout'
+import NextTask from '../../components/NextTask'
 import Panel from '../../components/Panel'
-import TaskList from '../../components/TaskList'
 import TodayStatus from '../../components/TodayStatus'
 import Verdict from '../../components/Verdict'
-import { Title } from './style'
+import { AllDone, Meter } from './style'
 
 export default function HomePage({ tasks, unfinished, verdict, onOpenTask, generating = false, generationError = null, onGenerateToday }) {
-  const left = tasks.filter((task) => task.status !== 'done').length
+  const done = tasks.filter((task) => task.status === 'done').length
+  const next = tasks.find((task) => task.status !== 'done')
+  const title = !tasks.length ? "Bugungi topshiriqlar hali yo'q" : next ? `${tasks.length - done} ta qadam qoldi` : "Bugun tig' o'tkir"
+
   return (
     <Stack>
-      <header>
-        <Title>{!tasks.length ? 'Bugungi qirralar hali tayyor emas' : left ? `${left} ta qirra hali o'tmas` : 'Bugun tig\' o\'tkir'}</Title>
+      <PageHead>
+        <h1>{title}</h1>
         <Countdown />
-      </header>
-      {tasks.length > 0 && <Blade tasks={tasks} onOpen={onOpenTask} />}
-      {tasks.length < 5 && <TodayStatus generating={generating} error={generationError} onRetry={onGenerateToday} />}
-      <Verdict {...verdict} />
-      <Panel title="Qarzlar">
-        <TaskList tasks={unfinished} onOpen={onOpenTask} />
-      </Panel>
+      </PageHead>
+
+      {tasks.length > 0 && (
+        <Meter role="img" aria-label={`${tasks.length} tadan ${done} tasi bajarildi`}>
+          {tasks.map((task) => <span key={task.id} data-done={task.status === 'done'} />)}
+        </Meter>
+      )}
+
+      <Columns>
+        <Stack>
+          {next && <NextTask task={next} onOpen={onOpenTask} />}
+          {tasks.length > 0 && !next && <AllDone><h2>Hammasi bajarildi</h2><p>Ertangi 5 ta topshiriq avtomatik keladi.{unfinished.length > 0 && ' Qolgan vaqtda qarzlarni yoping.'}</p></AllDone>}
+          {tasks.length < 5 && <TodayStatus generating={generating} error={generationError} onRetry={onGenerateToday} />}
+          {tasks.length > 0 && <Panel title="Bugungi yo'l"><DayPath tasks={tasks} currentId={next?.id} onOpen={onOpenTask} /></Panel>}
+        </Stack>
+        <Stack>
+          <Verdict {...verdict} />
+          <Panel title={unfinished.length ? `Qarzlar: ${unfinished.length}` : 'Qarzlar'}>
+            <Debts tasks={unfinished} onOpen={onOpenTask} />
+          </Panel>
+        </Stack>
+      </Columns>
     </Stack>
   )
 }

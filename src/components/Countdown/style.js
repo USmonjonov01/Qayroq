@@ -7,6 +7,7 @@ export const Text = styled.p`
 
   b {
     color: ${colors.text};
+    font-size: 17px;
     font-variant-numeric: tabular-nums;
   }
 `

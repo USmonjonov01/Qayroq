@@ -1,54 +1,42 @@
-import { Columns, Stack } from '../../components/layout'
+import Calendar from '../../components/Calendar'
+import { Columns, PageHead, Stack } from '../../components/layout'
 import Panel from '../../components/Panel'
 import SpeedChart from '../../components/SpeedChart'
-import UptimeStrip from '../../components/UptimeStrip'
+import VerdictLog from '../../components/VerdictLog'
 import Weaknesses from '../../components/Weaknesses'
 import { formatTime } from '../../components/taskMeta'
-import { Numbers, Past } from './style'
+import { Numbers } from './style'
 
-export default function StatsPage({ stats, history, speed, verdictHistory, weaknesses }) {
+export default function StatsPage({ stats, history, speed, verdictHistory, weaknesses = [] }) {
   const { today, yesterday, streak } = stats
+  const time = (day) => (day.avgSeconds ? formatTime(day.avgSeconds) : '—')
   const numbers = [
-    ['Bugun', `${today.done} / ${today.total}`],
-    ['Kecha', `${yesterday.done} / ${yesterday.total}`],
-    ['Tezlik, bugun', today.done ? formatTime(today.avgSeconds) : '—'],
-    ['Tezlik, kecha', formatTime(yesterday.avgSeconds)],
-    ['Ketma-ket', `${streak} kun`],
+    ['Bugun', `${today.done} / ${today.total}`, `Kecha ${yesterday.done} / ${yesterday.total}`],
+    ["O'rtacha vaqt", time(today), `Kecha ${time(yesterday)}`],
+    ['Ketma-ket', `${streak} kun`, streak ? 'Zanjirni uzmang' : "Bugundan boshlang"],
   ]
 
   return (
     <Stack>
+      <PageHead><h1>{weaknesses.length ? `Eng zaif joy: ${weaknesses[0].topic}` : 'Statistika'}</h1></PageHead>
       <Numbers>
-        {numbers.map(([label, value]) => (
+        {numbers.map(([label, value, note]) => (
           <div key={label}>
             <dt>{label}</dt>
             <dd>{value}</dd>
+            <dd>{note}</dd>
           </div>
         ))}
       </Numbers>
-
-      <Panel title="Oxirgi 30 kun">
-        <UptimeStrip days={history} />
-      </Panel>
-
-      <Panel title="Zaif joylaringiz">
-        <Weaknesses items={weaknesses} />
-      </Panel>
-
       <Columns>
-        <Panel title="O'rtacha yechish vaqti">
-          <SpeedChart data={speed} />
-        </Panel>
-        <Panel title="Oldingi xulosalar">
-          <Past>
-            {verdictHistory.map((item) => (
-              <li key={item.date}>
-                <time>{item.date}</time>
-                {item.text}
-              </li>
-            ))}
-          </Past>
-        </Panel>
+        <Stack>
+          <Panel title="Zaif joylaringiz"><Weaknesses items={weaknesses} /></Panel>
+          <Panel title="Oldingi xulosalar"><VerdictLog items={verdictHistory} /></Panel>
+        </Stack>
+        <Stack>
+          <Panel title="Oxirgi 30 kun"><Calendar days={history} /></Panel>
+          <Panel title="Haftalik o'rtacha yechish vaqti, daqiqa"><SpeedChart data={speed} /></Panel>
+        </Stack>
       </Columns>
     </Stack>
   )

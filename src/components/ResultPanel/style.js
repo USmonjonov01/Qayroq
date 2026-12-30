@@ -4,8 +4,8 @@ import { colors, fonts } from '../../theme'
 export const Title = styled.h1`
   margin: 12px 0 4px;
   font-family: ${fonts.display};
-  font-size: clamp(40px, 8vw, 64px);
-  line-height: 1;
+  font-size: clamp(22px, 3vw, 28px);
+  line-height: 1.25;
   color: ${({ $passed }) => ($passed ? colors.good : colors.bad)};
 `
 
@@ -49,4 +49,14 @@ export const Reply = styled.p`
   padding-left: 12px;
   line-height: 1.6;
   border-left: 3px solid ${({ $good }) => ($good ? colors.good : colors.bad)};
+`
+
+export const Section = styled.section`
+  padding-top: 14px;
+  border-top: 1px solid ${colors.border};
+
+  h2 {
+    margin: 0 0 10px;
+    font-size: 16px;
+  }
 `

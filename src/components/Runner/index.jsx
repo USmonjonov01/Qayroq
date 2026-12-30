@@ -3,11 +3,11 @@ import { Button } from 'antd'
 import ReactPreview from '../ReactPreview'
 import { runInWorker } from '../../runner/run'
 import { copiesProtected, protectedCodes } from '../../runner/guard'
-import { Console, Example, Head, Line, Wrap } from './style'
+import { Console, Example, Head, Line, Toolbar, Wrap } from './style'
 
 const BLOCKED = "Bu kod tugallanmagan \"natijani top\" topshirig'iga o'xshaydi. Uni terminalda ishga tushirib bo'lmaydi."
 
-export default function Runner({ type, code, functionName, examples }) {
+export default function Runner({ type, code, functionName, examples, actions }) {
   const [lines, setLines] = useState([])
   const [run, setRun] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -34,7 +34,7 @@ export default function Runner({ type, code, functionName, examples }) {
   }
 
   return <Wrap>
-    <div><Button onClick={start} loading={busy} disabled={!code.trim()}>▶ Ishga tushirish</Button></div>
+    <Toolbar><Button onClick={start} loading={busy} disabled={!code.trim()}>▶ Ishga tushirish</Button>{actions}</Toolbar>
     {isReact && run && <ReactPreview key={run.id} code={run.code} onMessage={add} />}
     {(lines.length > 0 || (run && !isReact)) && <Console aria-live="polite">
       <Head>Konsol</Head>

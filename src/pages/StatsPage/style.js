@@ -2,35 +2,26 @@ import styled from 'styled-components'
 import { colors, fonts } from '../../theme'
 
 export const Numbers = styled.dl`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 40px;
-  margin: 12px 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  margin: 0;
+  padding: 18px 22px;
+  gap: 18px;
+  border-radius: 16px;
+  background: ${colors.panel};
 
-  dt {
-    color: ${colors.muted};
-    font-size: 13px;
-  }
+  dt,
   dd {
     margin: 0;
-    font-family: ${fonts.display};
-    font-size: 40px;
-    font-weight: 700;
   }
-`
-
-export const Past = styled.ul`
-  list-style: none;
-  margin: 0;
-  padding: 0;
-
-  li {
-    padding: 12px 0;
-    border-top: 1px solid ${colors.border};
-  }
-  time {
-    display: block;
-    font-size: 13px;
+  dt,
+  dd + dd {
     color: ${colors.muted};
+  }
+  dd:first-of-type {
+    font-family: ${fonts.display};
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.5;
   }
 `

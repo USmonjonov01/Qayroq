@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { Alert, Button, Input } from 'antd'
-import { Stack } from '../../components/layout'
+import { Columns, PageHead, Stack } from '../../components/layout'
+import Levels from '../../components/Levels'
 import Panel from '../../components/Panel'
-import SkillRadar from '../../components/SkillRadar'
 import Stamps from '../../components/Stamps'
 import RankLadder from '../../components/RankLadder'
-import { typeLabel } from '../../components/taskMeta'
-import { Head, Levels } from './style'
+import { Form } from './style'
 
 export default function ProfilePage({ profile, stamps, username, onUpdate }) {
   const algorithm = profile.levels.find((item) => item.type === 'algorithm')
@@ -40,38 +39,28 @@ export default function ProfilePage({ profile, stamps, username, onUpdate }) {
 
   return (
     <Stack>
-      <Head>
+      <PageHead>
         <h1>{profile.name}</h1>
         <p>{profile.role}. {profile.solved} ta topshiriq yechilgan, {profile.streak} kun ketma-ket.</p>
-        <RankLadder current={algorithm.level} />
-      </Head>
+      </PageHead>
+      <RankLadder current={algorithm.level} />
 
-      <Panel title="Administrator hisobi">
+      <Columns>
         <Stack>
-          <Input value={nextUsername} onChange={(event) => setNextUsername(event.target.value)} placeholder="Username" autoComplete="username" />
-          <Input.Password value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} placeholder="Joriy parol" autoComplete="current-password" />
-          <Input.Password value={newPassword} onChange={(event) => setNewPassword(event.target.value)} placeholder="Yangi parol (ixtiyoriy, kamida 12 belgi)" autoComplete="new-password" />
-          {error && <Alert type="error" showIcon message={error} />}
-          {success && <Alert type="success" showIcon message={success} />}
-          <Button type="primary" onClick={update} loading={saving} disabled={!nextUsername.trim() || !currentPassword || (newPassword && newPassword.length < 12)}>Saqlash</Button>
+          <Panel title="Darajalar"><Levels items={profile.levels} /></Panel>
+          <Panel title="Tamg‘alar"><Stamps items={stamps} /></Panel>
         </Stack>
-      </Panel>
-
-      <Panel title="Ko‘nikmalar">
-        <SkillRadar levels={profile.levels} />
-        <Levels>
-          {profile.levels.map((item) => (
-            <li key={item.type}>
-              <span>{typeLabel[item.type]}, {item.level}</span>
-              <span>keyingisiga {100 - item.percent}%</span>
-            </li>
-          ))}
-        </Levels>
-      </Panel>
-
-      <Panel title="Tamg‘alar">
-        <Stamps items={stamps} />
-      </Panel>
+        <Panel title="Kirish ma’lumotlari">
+          <Form onSubmit={(event) => { event.preventDefault(); update() }}>
+            <label>Username<Input value={nextUsername} onChange={(event) => setNextUsername(event.target.value)} autoComplete="username" /></label>
+            <label>Joriy parol<Input.Password value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} autoComplete="current-password" /></label>
+            <label>Yangi parol (ixtiyoriy, kamida 12 belgi)<Input.Password value={newPassword} onChange={(event) => setNewPassword(event.target.value)} autoComplete="new-password" /></label>
+            {error && <Alert type="error" showIcon message={error} />}
+            {success && <Alert type="success" showIcon message={success} />}
+            <Button type="primary" htmlType="submit" loading={saving} disabled={!nextUsername.trim() || !currentPassword || Boolean(newPassword && newPassword.length < 12)}>Saqlash</Button>
+          </Form>
+        </Panel>
+      </Columns>
     </Stack>
   )
 }

@@ -4,10 +4,17 @@
 
 body {
   margin: 0;
-  background: #1b1f27;
-  color: #e9edf3;
-  font-family: 'Onest Variable', system-ui, sans-serif;
-  color-scheme: dark;
+  background: #e9ecf3;
+  color: #15161c;
+  font-family: 'Golos Text Variable', system-ui, sans-serif;
+  color-scheme: light;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  text-wrap: balance;
 }
 
 a {
@@ -15,7 +22,7 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid #ff9f1c;
+  outline: 3px solid #2f4bff;
   outline-offset: 2px;
 }
 
@@ -23,5 +30,6 @@ a {
   * {
     animation: none !important;
     transition: none !important;
+    scroll-behavior: auto !important;
   }
 }
