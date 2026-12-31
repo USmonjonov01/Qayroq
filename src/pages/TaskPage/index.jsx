@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button } from 'antd'
 import CodeEditor from '../../components/CodeEditor'
+import LessonPanel from '../../components/LessonPanel'
 import MethodLab from '../../components/MethodLab'
 import ResultPanel from '../../components/ResultPanel'
 import Runner from '../../components/Runner'
@@ -28,21 +29,28 @@ export default function TaskPage({task,initialSeconds=0,solving=true,outcome=nul
   if(hint&&hint.count>hints.length)hints.push(hint)
 
   // Chap oyna: yangi ishora yoki natija kelganda o'zi ochiladi.
-  const [tab,setTab]=useState(solving?'brief':'result')
+  // Dars bor bo'lsa, birinchi urinishdan oldin o'shandan boshlanadi.
+  const lesson=task.lesson
+  const [tab,setTab]=useState(!solving?'result':lesson&&!task.attemptsCount?'lesson':'brief')
   const [seen,setSeen]=useState({solving,hints:hints.length})
   if(seen.solving!==solving||seen.hints!==hints.length){
     setSeen({solving,hints:hints.length})
     if(seen.solving!==solving)setTab(solving?'brief':'result')
     else if(hints.length>seen.hints)setTab('hints')
   }
-  const tabs=[['brief','Shart'],hints.length>0&&['hints',`Ishoralar (${hints.length})`],outcome&&['result',solving?'Oldingi natija':'Natija']].filter(Boolean)
+  const tabs=[lesson&&['lesson','Dars'],['brief','Shart'],hints.length>0&&['hints',`Ishoralar (${hints.length})`],outcome&&['result',solving?'Oldingi natija':'Natija']].filter(Boolean)
   const active=tabs.some(([key])=>key===tab)?tab:'brief'
+  // Darsdagi video yoki qo'llanmaga o'tish "sahifadan chiqish" deb sanalmaydi.
+  const [left,setLeft]=useState({total:leaves,forgiven:0})
+  if(left.total!==leaves)setLeft({total:leaves,forgiven:left.forgiven+(active==='lesson'&&unchanged?leaves-left.total:0)})
+  const counted=leaves-left.forgiven
   const briefRef=useRef(null)
+  const openBrief=()=>{setTab('brief');briefRef.current?.scrollIntoView({behavior:'smooth',block:'start'})}
   useEffect(()=>{if(!solving)briefRef.current?.scrollIntoView({behavior:'smooth',block:'start'})},[solving])
 
   const actions=solving&&<Actions>
     <Button onClick={()=>onHint?.(answer)} loading={hintLoading} disabled={hintLoading||submitting||hintsLeft===0}>{hintsLeft===0?'Bugungi ishoralar tugadi':hintsLeft>0?`Ishora so'rash (${hintsLeft} ta qoldi)`:"Ishora so'rash"}</Button>
-    <Button type="primary" disabled={!answer.trim()||(!isOutput&&unchanged)||submitting} loading={submitting} onClick={()=>onSubmit({taskId:task.id,answer,leaves,pastes})}>Javobni topshirish</Button>
+    <Button type="primary" disabled={!answer.trim()||(!isOutput&&unchanged)||submitting} loading={submitting} onClick={()=>onSubmit({taskId:task.id,answer,leaves:counted,pastes})}>Javobni topshirish</Button>
   </Actions>
 
   return <Stack>
@@ -50,7 +58,7 @@ export default function TaskPage({task,initialSeconds=0,solving=true,outcome=nul
       <Button onClick={onStop} disabled={submitting}>{solving?'Seansni tugatish':'Bosh sahifa'}</Button>
       <div>
         <h1>{task.title}</h1>
-        <p><b>{typeLabel[task.type]}</b><span>{task.level}</span>{task.attemptsCount>0&&<span>Urinishlar: {task.attemptsCount}</span>}{solving&&leaves>0&&<Chip>Sahifadan chiqish: {leaves}</Chip>}{solving&&pastes>0&&<Chip>Paste urinishi: {pastes}</Chip>}</p>
+        <p><b>{typeLabel[task.type]}</b><span>{task.level}</span>{task.attemptsCount>0&&<span>Urinishlar: {task.attemptsCount}</span>}{solving&&counted>0&&<Chip>Sahifadan chiqish: {counted}</Chip>}{solving&&pastes>0&&<Chip>Paste urinishi: {pastes}</Chip>}</p>
       </div>
       <Clock $over={shown>limit}>{formatTime(shown)}<small>/ {formatTime(limit)}</small></Clock>
     </Bar>
@@ -59,6 +67,7 @@ export default function TaskPage({task,initialSeconds=0,solving=true,outcome=nul
     <Bench>
       <Brief ref={briefRef}>
         <Tabs role="tablist">{tabs.map(([key,label])=><button key={key} type="button" role="tab" aria-selected={active===key} onClick={()=>setTab(key)}>{label}</button>)}</Tabs>
+        {lesson&&<Pane hidden={active!=='lesson'}>{active==='lesson'&&<LessonPanel lesson={lesson} onDone={openBrief}/>}</Pane>}
         <Pane hidden={active!=='brief'}>
           <Description>{task.description}</Description>
           {task.examples?.length>0&&<>
