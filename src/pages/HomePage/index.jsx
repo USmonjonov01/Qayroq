@@ -5,6 +5,7 @@ import { Columns, PageHead, Stack } from '../../components/layout'
 import NextTask from '../../components/NextTask'
 import Panel from '../../components/Panel'
 import TodayStatus from '../../components/TodayStatus'
+import TopicList from '../../components/TopicList'
 import Verdict from '../../components/Verdict'
 import { AllDone, Meter } from './style'
 
@@ -35,6 +36,7 @@ export default function HomePage({ tasks, unfinished, verdict, onOpenTask, gener
         </Stack>
         <Stack>
           <Verdict {...verdict} />
+          <TopicList tasks={tasks} />
           <Panel title={unfinished.length ? `Qarzlar: ${unfinished.length}` : 'Qarzlar'}>
             <Debts tasks={unfinished} onOpen={onOpenTask} />
           </Panel>
