@@ -19,22 +19,18 @@ function Sample({ title, code, output, note }) {
   )
 }
 
-// YouTube faqat bosilganda yuklanadi. Pleylist yangi oynada ochiladi.
+// Video Qayroqning o'zida o'ynaydi. sandbox: pleyerdan YouTube'ga chiqib ketib bo'lmaydi.
 function Clip({ title, url, lang }) {
   const [playing, setPlaying] = useState(false)
-  const id = videoId(url)
-  const label = <><span>{title}</span><small>{langName[lang] ?? lang}</small></>
 
   if (playing) {
     return (
       <Video>
-        <iframe src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1`} title={title} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+        <iframe src={`https://www.youtube-nocookie.com/embed/${videoId(url)}?autoplay=1&rel=0`} title={title} sandbox="allow-scripts allow-same-origin allow-presentation" allow="autoplay; encrypted-media; fullscreen" allowFullScreen />
       </Video>
     )
   }
-  return id
-    ? <button type="button" onClick={() => setPlaying(true)}><b aria-hidden="true">▶</b>{label}</button>
-    : <a href={url} target="_blank" rel="noreferrer"><b aria-hidden="true">▶</b>{label}</a>
+  return <button type="button" onClick={() => setPlaying(true)}><b aria-hidden="true">▶</b><span>{title}</span><small>{langName[lang] ?? lang}</small></button>
 }
 
 export default function LessonPanel({ lesson, onDone }) {
@@ -52,7 +48,7 @@ export default function LessonPanel({ lesson, onDone }) {
 
       <h2>Video va qo'llanma</h2>
       <Links>
-        {lesson.videos.map((video) => <Clip key={video.url} {...video} />)}
+        {lesson.videos.filter((video) => videoId(video.url)).map((video) => <Clip key={video.url} {...video} />)}
         {lesson.doc && <a href={lesson.doc.url} target="_blank" rel="noreferrer"><b aria-hidden="true">↗</b><span>{lesson.doc.title}</span><small>matnli qo'llanma</small></a>}
       </Links>
 

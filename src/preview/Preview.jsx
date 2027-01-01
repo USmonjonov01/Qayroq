@@ -33,6 +33,13 @@ function Task({api}) {
   const {id}=useParams(),navigate=useNavigate(),[data,setData]=useState(null),[error,setError]=useState(''),[submitting,setSubmitting]=useState(false),[hint,setHint]=useState(null),[hintLoading,setHintLoading]=useState(false)
   // live: vaqt hisoblanayotgan payt. Javob topshirilgach signal ham yuborilmaydi.
   const live=useRef(false)
+  // Dars o'qilayotganda server ham vaqtni sanamaydi.
+  const studying=useRef(false)
+  const onStudy=useCallback((value)=>{
+    if(studying.current===value)return
+    studying.current=value
+    if(live.current)api.post(`/api/tasks/${id}/${value?'pause':'start'}`).catch(()=>{})
+  },[api,id])
   const load=useCallback(()=>api.get(`/api/tasks/${id}`).then(async({data:task})=>{
     const solving=task.status!=='done'
     const outcome=task.attemptsCount>0?(await api.get(`/api/tasks/${id}/result`)).data:null
@@ -44,7 +51,7 @@ function Task({api}) {
   useEffect(()=>{load()},[load])
   useEffect(()=>{
     const pause=()=>{if(live.current)api.post(`/api/tasks/${id}/pause`).catch(()=>{})}
-    const resume=()=>{if(live.current)api.post(`/api/tasks/${id}/start`).catch(()=>{})}
+    const resume=()=>{if(live.current&&!studying.current)api.post(`/api/tasks/${id}/start`).catch(()=>{})}
     const onVisibility=()=>{if(document.visibilityState==='hidden')pause();else resume()}
     document.addEventListener('visibilitychange',onVisibility)
     window.addEventListener('pagehide',pause)
@@ -98,7 +105,7 @@ function Task({api}) {
     setData((prev)=>({...prev,outcome}))
   }
   if(!data||data.task.id!==id)return <PageState error={error} retry={load}/>
-  return <>{error&&<Alert style={{marginBottom:16}} type="error" showIcon message={error}/>}<TaskPage key={`${id}:${data.round}`} task={data.task} solving={data.solving} outcome={data.outcome} initialSeconds={data.initialSeconds} submitting={submitting} onSubmit={submit} onHint={requestHint} hint={hint} hintLoading={hintLoading} hintsLeft={hint?.left??data.hintsLeft} onExplain={explain} onAnalyze={analyze} onRetry={retry} onStop={()=>navigate('/')}/></>
+  return <>{error&&<Alert style={{marginBottom:16}} type="error" showIcon message={error}/>}<TaskPage key={`${id}:${data.round}`} task={data.task} solving={data.solving} outcome={data.outcome} initialSeconds={data.initialSeconds} submitting={submitting} onSubmit={submit} onHint={requestHint} hint={hint} hintLoading={hintLoading} hintsLeft={hint?.left??data.hintsLeft} onExplain={explain} onAnalyze={analyze} onRetry={retry} onStudy={onStudy} onStop={()=>navigate('/')}/></>
 }
 // Eski /result havolalari topshiriq sahifasiga o'tadi.
 function OldResult() {
