@@ -10,7 +10,7 @@ import useAttempt from '../../hooks/useAttempt'
 import { setProtected } from '../../runner/guard'
 import { Actions, Bar, Brief, Chip, Clock, Description, Example, Hint, Pane, Stack, Tabs, TimeLine, Work, Bench } from './style'
 
-export default function TaskPage({task,initialSeconds=0,solving=true,outcome=null,submitting=false,onExplain,onAnalyze,onRetry,onSubmit,onHint,hint,hintLoading=false,hintsLeft,onStop}) {
+export default function TaskPage({task,initialSeconds=0,solving=true,outcome=null,submitting=false,onExplain,onAnalyze,onRetry,onStudy,onSubmit,onHint,hint,hintLoading=false,hintsLeft,onStop}) {
   const previous=task.lastAnswer??task.starter??''
   // Qoralama saqlanadi: sahifa yangilansa ham yozilgan kod yo'qolmaydi.
   const draftKey=`qayroq_draft_${task.id}`
@@ -21,8 +21,6 @@ export default function TaskPage({task,initialSeconds=0,solving=true,outcome=nul
   const outputCode=isOutput?(task.code??task.description.split('\n\n').slice(1).join('\n\n')):null
   useEffect(()=>{if(isOutput)setProtected(task.id,task.status==='done'?null:outputCode)},[isOutput,task.id,task.status,outputCode])
   const functionName=task.functionName??task.starter?.match(/(?:function\s+|(?:const|let)\s+)([A-Za-z_$][\w$]*)/)?.[1]
-  const {seconds,leaves,pastes,countPaste}=useAttempt(initialSeconds,solving&&!submitting)
-  const shown=solving?seconds:(outcome?.attempt.seconds??seconds)
   const limit=task.minutes*60
   const unchanged=answer.trim()===previous.trim()
   const hints=[...(task.hints??[])]
@@ -40,17 +38,18 @@ export default function TaskPage({task,initialSeconds=0,solving=true,outcome=nul
   }
   const tabs=[lesson&&['lesson','Dars'],['brief','Shart'],hints.length>0&&['hints',`Ishoralar (${hints.length})`],outcome&&['result',solving?'Oldingi natija':'Natija']].filter(Boolean)
   const active=tabs.some(([key])=>key===tab)?tab:'brief'
-  // Darsdagi video yoki qo'llanmaga o'tish "sahifadan chiqish" deb sanalmaydi.
-  const [left,setLeft]=useState({total:leaves,forgiven:0})
-  if(left.total!==leaves)setLeft({total:leaves,forgiven:left.forgiven+(active==='lesson'&&unchanged?leaves-left.total:0)})
-  const counted=leaves-left.forgiven
+  // Dars ochiq turganda vaqt ham, sahifadan chiqish ham sanalmaydi; javob yozish yopiq.
+  const studying=solving&&!submitting&&active==='lesson'
+  useEffect(()=>{onStudy?.(studying)},[studying,onStudy])
+  const {seconds,leaves,pastes,countPaste}=useAttempt(initialSeconds,solving&&!submitting&&!studying)
+  const shown=solving?seconds:(outcome?.attempt.seconds??seconds)
   const briefRef=useRef(null)
   const openBrief=()=>{setTab('brief');briefRef.current?.scrollIntoView({behavior:'smooth',block:'start'})}
   useEffect(()=>{if(!solving)briefRef.current?.scrollIntoView({behavior:'smooth',block:'start'})},[solving])
 
   const actions=solving&&<Actions>
-    <Button onClick={()=>onHint?.(answer)} loading={hintLoading} disabled={hintLoading||submitting||hintsLeft===0}>{hintsLeft===0?'Bugungi ishoralar tugadi':hintsLeft>0?`Ishora so'rash (${hintsLeft} ta qoldi)`:"Ishora so'rash"}</Button>
-    <Button type="primary" disabled={!answer.trim()||(!isOutput&&unchanged)||submitting} loading={submitting} onClick={()=>onSubmit({taskId:task.id,answer,leaves:counted,pastes})}>Javobni topshirish</Button>
+    <Button onClick={()=>onHint?.(answer)} loading={hintLoading} disabled={studying||hintLoading||submitting||hintsLeft===0}>{hintsLeft===0?'Bugungi ishoralar tugadi':hintsLeft>0?`Ishora so'rash (${hintsLeft} ta qoldi)`:"Ishora so'rash"}</Button>
+    <Button type="primary" disabled={studying||!answer.trim()||(!isOutput&&unchanged)||submitting} loading={submitting} onClick={()=>onSubmit({taskId:task.id,answer,leaves,pastes})}>Javobni topshirish</Button>
   </Actions>
 
   return <Stack>
@@ -58,9 +57,9 @@ export default function TaskPage({task,initialSeconds=0,solving=true,outcome=nul
       <Button onClick={onStop} disabled={submitting}>{solving?'Seansni tugatish':'Bosh sahifa'}</Button>
       <div>
         <h1>{task.title}</h1>
-        <p><b>{typeLabel[task.type]}</b><span>{task.level}</span>{task.attemptsCount>0&&<span>Urinishlar: {task.attemptsCount}</span>}{solving&&counted>0&&<Chip>Sahifadan chiqish: {counted}</Chip>}{solving&&pastes>0&&<Chip>Paste urinishi: {pastes}</Chip>}</p>
+        <p><b>{typeLabel[task.type]}</b><span>{task.level}</span>{task.attemptsCount>0&&<span>Urinishlar: {task.attemptsCount}</span>}{solving&&leaves>0&&<Chip>Sahifadan chiqish: {leaves}</Chip>}{solving&&pastes>0&&<Chip>Paste urinishi: {pastes}</Chip>}</p>
       </div>
-      <Clock $over={shown>limit}>{formatTime(shown)}<small>/ {formatTime(limit)}</small></Clock>
+      <Clock $over={shown>limit}>{formatTime(shown)}<small>/ {formatTime(limit)}{studying&&", to'xtab turibdi"}</small></Clock>
     </Bar>
     <TimeLine $type={task.type} $over={shown>limit} $part={Math.min(1,shown/limit)} aria-hidden="true" />
 
@@ -90,7 +89,7 @@ export default function TaskPage({task,initialSeconds=0,solving=true,outcome=nul
       </Brief>
 
       <Work>
-        <CodeEditor value={answer} onChange={setAnswer} onBlockedInput={countPaste} readOnly={!solving||submitting} label={isOutput?'Javobingiz: chiqadigan qatorlar':'Kodingiz'} compact={isOutput}/>
+        <CodeEditor value={answer} onChange={setAnswer} onBlockedInput={countPaste} readOnly={!solving||submitting||studying} label={studying?"Kod yozish uchun topshiriqqa o'ting":isOutput?'Javobingiz: chiqadigan qatorlar':'Kodingiz'} compact={isOutput}/>
         {isOutput
           ? <>{actions}{solving&&<MethodLab onBlockedInput={countPaste}/>}</>
           : <Runner type={task.type} code={answer} functionName={functionName} examples={task.type==='react'?[]:task.examples} actions={actions}/>}
