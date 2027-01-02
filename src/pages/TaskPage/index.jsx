@@ -8,7 +8,7 @@ import Runner from '../../components/Runner'
 import { formatTime, typeLabel } from '../../components/taskMeta'
 import useAttempt from '../../hooks/useAttempt'
 import { setProtected } from '../../runner/guard'
-import { Actions, Bar, Brief, Chip, Clock, Description, Example, Hint, Pane, Stack, Tabs, TimeLine, Work, Bench } from './style'
+import { Actions, Bar, Brief, Chip, Clock, Description, Example, Focus, Hint, Pane, Stack, Tabs, TimeLine, Work, Bench } from './style'
 
 export default function TaskPage({task,initialSeconds=0,solving=true,outcome=null,submitting=false,onExplain,onAnalyze,onRetry,onStudy,onSubmit,onHint,hint,hintLoading=false,hintsLeft,onStop}) {
   const previous=task.lastAnswer??task.starter??''
@@ -68,6 +68,7 @@ export default function TaskPage({task,initialSeconds=0,solving=true,outcome=nul
         <Tabs role="tablist">{tabs.map(([key,label])=><button key={key} type="button" role="tab" aria-selected={active===key} onClick={()=>setTab(key)}>{label}</button>)}</Tabs>
         {lesson&&<Pane hidden={active!=='lesson'}>{active==='lesson'&&<LessonPanel lesson={lesson} onDone={openBrief}/>}</Pane>}
         <Pane hidden={active!=='brief'}>
+          {task.focus&&<Focus><strong>Zaif joyingiz ustida</strong>{task.focus}</Focus>}
           <Description>{task.description}</Description>
           {task.examples?.length>0&&<>
             <h2>Namunalar</h2>

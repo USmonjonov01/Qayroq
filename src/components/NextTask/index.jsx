@@ -12,6 +12,7 @@ export default function NextTask({ task, onOpen }) {
         <li>{typeLabel[task.type]}</li>
         <li>{task.level}</li>
         <li>{task.minutes} daqiqa</li>
+        {task.focus && <li>Zaif joy ustida</li>}
       </Facts>
       <Button size="large" onClick={() => onOpen(task)}>{task.attemptsCount > 0 ? 'Qayta urinish' : 'Boshlash'}</Button>
     </Block>

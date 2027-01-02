@@ -13,7 +13,7 @@ export default function DayPath({ tasks, currentId, onOpen }) {
               <b>{done ? '✓' : index + 1}</b>
               <span>
                 <strong>{task.title}</strong>
-                <small>{typeLabel[task.type]}, {task.level}</small>
+                <small>{typeLabel[task.type]}, {task.level}{task.focus ? ', zaif joy ustida' : ''}</small>
               </span>
               <em>{done ? formatTime(task.spent ?? 0) : `${task.minutes} daqiqa`}</em>
             </Step>

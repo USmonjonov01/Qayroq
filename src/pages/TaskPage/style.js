@@ -173,3 +173,18 @@ export const Actions = styled.div`
   gap: 8px;
   margin-left: auto;
 `
+
+export const Focus = styled.p`
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: ${colors.sunken};
+  color: ${colors.text};
+  overflow-wrap: anywhere;
+
+  strong {
+    display: block;
+    font-size: 13px;
+    color: ${colors.bad};
+  }
+`
